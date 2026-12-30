@@ -3,7 +3,7 @@ import { calibrate, tickAt } from './clock.js';
 import { fresh, resize, at, address, modes, defaults, light, pixel, canLight, invitation, canCount } from './model.js';
 import { Draft, pack, unpack } from './draft.js';
 import { lettering } from './letters.js';
-import { t,format,number,time,date,plural } from './en.js';
+import { t,format,number,time,date,plural,pseudo,locale,title } from './words.js';
 import { layout } from './layout.js';
 import { icon } from './icons.js';
 import { street as classicStreet } from './street.js';
@@ -12,10 +12,14 @@ import { modern,mountFrame,shareURL } from './frame.mjs';
 
 const street = modern ? block : classicStreet;
 
-document.title=t.brand;
-for (const node of document.querySelectorAll('meta[property="og:title"],meta[name="twitter:title"]')) node.content=t.brand;
+document.title=title;
+for (const node of document.querySelectorAll('meta[property="og:title"],meta[name="twitter:title"]')) node.content=title;
 for (const node of document.querySelectorAll('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"],meta[property="og:image:alt"],meta[name="twitter:image:alt"]')) node.content=t.social;
-document.body.innerHTML = layout(modern);
+if(locale!=='en') {
+  for(const node of document.querySelectorAll('meta[property="og:image"],meta[name="twitter:image"]'))
+    node.content='https://blockglow.deadlymind.com/social/'+locale+'.jpg';
+}
+document.body.innerHTML = layout(t,modern);
 const $ = q => document.querySelector(q);
 const all = q => [...document.querySelectorAll(q)];
 $('#skip').onclick=()=>$('#panel').focus();
@@ -217,7 +221,7 @@ function refresh() {
   press($('#omit'),excluding);
   $('#omit span').textContent = excluding ? t.done : t.omit;
   $('#omit b').textContent = count ? number(count) : '';
-  $('#omit b').ariaLabel = count ? plural(t.omitted,count) : '';
+  $('#omit b').ariaLabel = count ? plural(t.omitted,count,'omitted.other') : '';
   $('#restore').hidden = !count;
   $('#maskHint').hidden = !excluding;
   for (const button of all('[data-mode]')) {
@@ -687,7 +691,8 @@ function clockLabel() {
   lastSecond = Math.floor(now / 1000);
   if (plan.when && plan.mode==='count' && now>=plan.when) refreshTime();
   $('#clock').disabled = busy;
-  $('#clock').innerHTML = icon('clock') + (busy ? t.syncing : sync ? format(t.synced,{time:time(now)}) : t.unsynced);
+  $('#clock').innerHTML = icon('clock');
+  $('#clock').append(busy ? t.syncing : sync ? format(t.synced,{time:time(now)}) : t.unsynced);
 }
 let checkId=0, clockGap=Date.now()-performance.now();
 async function check(force=false) {
@@ -746,7 +751,60 @@ function update() {
 load();
 check();
 setInterval(update,32);
+const pending=()=>draft.error || active || !!stroke || !!$('#when').dataset.invalid || !$('#invalidSize').hidden;
 mountFrame(t,{
-  languages:{en:t.englishName},
-  pending:()=>draft.error || active || !!stroke || !!$('#when').dataset.invalid || !$('#invalidSize').hidden
+  languages:pseudo?{en:t.englishName}:undefined,
+  pending
 });
+// The draft contains the show. Carry only the view across a deliberate
+// language or design change, in this tab and only for this same invitation.
+const resumeKey='blockglow-view';
+const dialogs={large:'zoom',invite:'share',about:'help',policy:'privacy',confirm:'reset'};
+function rememberView() {
+  if(pending())return;
+  const area=$('#magnified');
+  try {
+    sessionStorage.setItem(resumeKey,JSON.stringify({
+      hash:loadedHash,modal:$('dialog[open]')?.id,cursor,excluding,watching,settingTime,hold,frozen,
+      top:area.scrollTop,left:area.scrollLeft,y:scrollY
+    }));
+  } catch { /* The draft storage warning also covers a blocked session. */ }
+}
+const language=$('[data-language]');
+language.addEventListener('change',rememberView,true);
+$('[data-switch]').addEventListener('click',event=>{
+  if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)rememberView();
+});
+// A modal makes the header inert. Keep its language choice available while
+// editing a magnified drawing, with the same native menu and change handler.
+const choice=language.parentNode.cloneNode(true);
+const select=choice.querySelector('select');
+delete select.dataset.language;
+select.value=language.value;
+select.onchange=()=>{
+  language.value=select.value;
+  language.dispatchEvent(new Event('change'));
+};
+$('#large .exit').before(choice);
+let viewState;
+try {
+  viewState=JSON.parse(sessionStorage.getItem(resumeKey));
+  sessionStorage.removeItem(resumeKey);
+} catch {}
+if(viewState && viewState.hash===loadedHash) {
+  if(Number.isInteger(viewState.cursor)&&cells[viewState.cursor])cursor=viewState.cursor;
+  excluding=!guest && !!viewState.excluding;
+  watching=plan.mode==='film' && !!viewState.watching;
+  settingTime=!!viewState.settingTime;
+  hold=!!viewState.hold;
+  if(Number.isFinite(viewState.frozen))frozen=viewState.frozen;
+  refresh();
+  scrollTo(0,viewState.y);
+  if(Object.hasOwn(dialogs,viewState.modal)) {
+    const trigger=$('#'+dialogs[viewState.modal]);
+    trigger.focus({preventScroll:true});
+    trigger.click();
+    $('#magnified').scrollTo(viewState.left,viewState.top);
+  }
+}
+window.loadoutShow?.();

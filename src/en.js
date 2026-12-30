@@ -77,24 +77,3 @@ export function bracket(value) {
   if (Array.isArray(value)) return value.map(bracket);
   return Object.fromEntries(Object.entries(value).map(([key,v]) => [key,bracket(v)]));
 }
-const pseudo = typeof location!=='undefined' && new URLSearchParams(location.search).get('lang')==='qps';
-export const t = pseudo ? bracket(english) : english;
-export const locale = typeof document==='undefined' ? 'en' : document.documentElement.lang;
-const numbers = new Intl.NumberFormat(locale,{useGrouping:false});
-const plurals = new Intl.PluralRules(locale);
-const clock = new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
-const dates = new Intl.DateTimeFormat(locale,{
-  year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
-});
-export const number = n=>numbers.format(n);
-export const time = ms=>clock.format(ms);
-export const date = ms=>dates.format(ms);
-export function format(template,values) {
-  return template.replace(/\{(\w+)\}/g,(_,slot)=>{
-    const value=values[slot];
-    return typeof value==='number' ? number(value) : value;
-  });
-}
-export function plural(forms,count) {
-  return format(forms[plurals.select(count)]||forms.other,{count});
-}

@@ -1,23 +1,22 @@
 import { studio } from './new/layout.js';
-import { t } from './en.js';
 import { MAX, modes, colours } from './model.js';
 import { icon } from './icons.js';
 
-function counter(id, label) {
+function counter(t,id, label) {
   return `<div><label for="${id}">${label}</label><div class="counter">
     <button data-step="-1" aria-label="${t.less[id]}">${icon('minus')}</button>
     <input type="number" id="${id}" min="1" max="${MAX}" inputmode="numeric" required>
     <button data-step="1" aria-label="${t.more[id]}">${icon('plus')}</button>
   </div></div>`;
 }
-function dialog(id, title, contents) {
+function dialog(t,id, title, contents) {
   return `<dialog id="${id}" aria-labelledby="${id}-label">
     <div class="line"><h2 id="${id}-label">${title}</h2>
       <button class="exit" aria-label="${t.close}">${icon('close')}</button>
     </div>${contents}</dialog>`;
 }
 
-function controls(modern) {
+function controls(t,modern) {
   const label = modern ? t.classicDesign : t.newDesign;
   return {
     frame:`<div class="frame">
@@ -35,7 +34,7 @@ function controls(modern) {
     status:`<div id="separate" hidden><p></p><div class="line"><button id="myDraft">${t.returnDraft}</button><button id="promote">${t.makeDraft}</button></div></div>`,
     building:`<section>
           <h2>${t.building}</h2>
-          <div class="two">${counter('rows', t.floors)}${counter('cols', t.cols)}</div>
+          <div class="two">${counter(t,'rows', t.floors)}${counter(t,'cols', t.cols)}</div>
           <p id="invalidSize" role="alert" hidden>${t.number}</p>
           <div class="line exclude"><button id="omit" aria-pressed="false">${icon('mask')}<span>${t.omit}</span><b></b></button><button id="restore">${t.restore}</button></div>
           <p id="maskHint" hidden>${t.pickMode}</p>
@@ -70,7 +69,7 @@ function controls(modern) {
         <button id="share" class="primary">${icon('qr')}${t.share}</button>`,
     pick:`<section>
           <h2 id="picked">${t.pick}</h2><p>${t.joinHint}</p>
-          <div class="two">${counter('floor',t.floor)}${counter('column',t.column)}</div>
+          <div class="two">${counter(t,'floor',t.floor)}${counter(t,'column',t.column)}</div>
           <p>${t.countHint}</p>
         </section>
         <p id="timeHint" hidden></p>`,
@@ -85,8 +84,17 @@ function controls(modern) {
       <p id="fileError" tabindex="-1" role="alert" hidden></p>`,
   };
 }
-export function layout(modern=false) {
-  const c=controls(modern);
+export function escape(text) {
+  return text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+}
+function markup(value) {
+  if(typeof value==='string')return escape(value);
+  if(Array.isArray(value))return value.map(markup);
+  return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,markup(v)]));
+}
+export function layout(words,modern=false) {
+  const t=markup(words);
+  const c=controls(t,modern);
   const classic=()=>{
   return `<button id="skip">${t.skip}</button>
   <header>
@@ -98,7 +106,7 @@ export function layout(modern=false) {
   <main>
     <section id="view" aria-label="${t.street}">
       <canvas aria-hidden="true"></canvas>
-      <div id="grid" role="group" aria-label="${t.grid}"></div>
+      <div id="grid" dir="ltr" role="group" aria-label="${t.grid}"></div>
       <div class="view-head">
         <span>${icon('eye')}${t.street}</span><button id="play"></button>
       </div>
@@ -129,20 +137,20 @@ export function layout(modern=false) {
     </div>
   </main>`;
   };
-  return (modern ? studio(c) : classic())+`
+  return (modern ? studio(c,t) : classic())+`
   <footer>
     <button id="privacy">${icon('lock')}${t.privacy}</button>
     <a href="https://github.com/Deadlymind/blockglow">${t.source}${icon('arrow')}</a>
     <a href="https://deadlymind.com/en/loadout">${t.loadout}${icon('arrow')}</a>
   </footer>
-  ${dialog('invite', t.invite, `<p>${t.shareTip}</p><div id="qr" role="img" aria-label="${t.qr}"></div>
-    <input readonly id="url" aria-label="${t.share}"><button id="copy" class="primary">${icon('copy')}<span>${t.copy}</span></button>
+  ${dialog(t,'invite', t.invite, `<p>${t.shareTip}</p><div id="qr" role="img" aria-label="${t.qr}"></div>
+    <input readonly dir="ltr" id="url" aria-label="${t.share}"><button id="copy" class="primary">${icon('copy')}<span>${t.copy}</span></button>
     <button id="print">${t.print}</button>
     <p id="copyHint" role="status"></p><p id="local" hidden>${t.local}</p>`)}
-  ${dialog('about', t.help, t.instructions.map(([h,p]) => `<h3>${h}</h3><p>${p}</p>`).join('') + `<p>${t.accuracy}</p>`)}
-  ${dialog('policy', t.privacy, `<p>${t.privateText}</p><p>${t.designNote}</p>`)}
-  ${dialog('large',t.zoom,`<p id="zoomHint"></p><div id="magnified" dir="ltr"></div>`)}
-  ${dialog('confirm', t.resetTitle, `<p>${t.resetNote}</p><div class="two"><button class="exit">${t.cancel}</button><button class="primary" id="replace">${t.reset}</button></div>`)}
+  ${dialog(t,'about', t.help, t.instructions.map(([h,p]) => `<h3>${h}</h3><p>${p}</p>`).join('') + `<p>${t.accuracy}</p>`)}
+  ${dialog(t,'policy', t.privacy, `<p>${t.privateText}</p><p>${t.designNote}</p>`)}
+  ${dialog(t,'large',t.zoom,`<p id="zoomHint"></p><div id="magnified" dir="ltr"></div>`)}
+  ${dialog(t,'confirm', t.resetTitle, `<p>${t.resetNote}</p><div class="two"><button class="exit">${t.cancel}</button><button class="primary" id="replace">${t.reset}</button></div>`)}
   <aside id="sheet">
     <h2>${t.brand}</h2><p id="sheetTime"></p><div id="paperCode"></div>
     <p>${t.printTip}</p><p>${t.joinPrint}</p><p id="printLocal">${t.local}</p>

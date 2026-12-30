@@ -70,6 +70,7 @@ async function check(browser) {
   const png = PNG.sync.read(await find('#qr').screenshot());
   assert.equal(jsQR(new Uint8ClampedArray(png.data),png.width,png.height)?.data,link);
   await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>!history.state?.modal && !document.querySelector('dialog[open]'));
   await page.setViewportSize({width:390,height:844});
   await page.goto(link);
   await find('#guest').waitFor();
@@ -82,8 +83,7 @@ async function check(browser) {
   await find('#screen').click();
   await page.setViewportSize({width:1440,height:960});
   await fits();
-  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state==='activated');
   await ctx.setOffline(true);
   await page.reload();
   await find('#guest').waitFor();
@@ -103,10 +103,16 @@ try {
   const pair = await Promise.all(browsers.slice(0,2).map(b => b.newPage()));
   await prove(pair.map(p => ({ go:url => p.goto(url), run: code => p.evaluate(code) })));
   await Promise.all(pair.map(p => p.close()));
-  for (const browser of browsers) await check(browser);
+  for (const browser of browsers) {
+    console.log('Drawing, invitation, playback and offline reload in',browser.browserType().name());
+    await check(browser);
+  }
   await repairs(browsers[0],url);
   await words(browsers[0],url);
-  for (const browser of browsers) await features(browser,url);
+  for (const browser of browsers) {
+    console.log('Files, scheduled shows and print in',browser.browserType().name());
+    await features(browser,url);
+  }
 } finally {
   await Promise.all(browsers.map(b => b.close()));
   server.close();

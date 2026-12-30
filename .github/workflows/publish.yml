@@ -13,7 +13,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -29,17 +29,23 @@ jobs:
             node --input-type=module --check < "$file" || { echo "Broken script $file"; exit 1; }
           done
 
-      - name: Measure two clocks and test Chromium, Firefox and WebKit
+      - name: Prepare the three browsers on the runner
+        timeout-minutes: 10
         run: |
-          npm install --no-save --ignore-scripts playwright jsqr pngjs
+          npm install --no-save --ignore-scripts --no-package-lock playwright@1.66.1 jsqr pngjs
           npx playwright install --with-deps chromium firefox webkit
+      - name: Measure two clocks, verify the three browsers and upgrade the original site
+        timeout-minutes: 6
+        run: |
           node tools/pages.mjs --check
+          node test/startup.mjs
           node test/browsers.mjs
           node test/upgrade.mjs
       - name: Prepare static files for both designs
         run: |
           mkdir site
-          cp -r index.html 404.html _new style.css new.css icon.svg tower.svg still.webp model.webp app.webmanifest icon-*.png social.png sw.js fonts vendor src site/
+          cp -r index.html 404.html _new style.css new.css icon.svg tower.svg still.webp model.webp app.webmanifest icon-*.png social.png sw.js fonts vendor src language-start.js locale.css locales social site/
+          node tools/pages.mjs --site
       - name: Exercise both designs with Caddy
         run: |
           echo "127.0.0.1 blockglow.deadlymind.com another-app.deadlymind.com" | sudo tee -a /etc/hosts
@@ -50,7 +56,12 @@ jobs:
             if [ "$attempt" -eq 30 ]; then docker logs web; exit 1; fi
             sleep 1
           done
+          # Docker changes network interfaces just before the first navigation.
+          sleep 4
           node test/design.mjs
+      - name: Exercise 20 languages on the packed site
+        timeout-minutes: 12
+        run: node test/languages.mjs
       - name: Pack the site
         run: |
           tar -czf site.tar.gz -C site $(ls site)

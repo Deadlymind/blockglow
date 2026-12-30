@@ -1,15 +1,38 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fff9ed">
   <meta name="referrer" content="no-referrer">
+  <script src="/language-start.js"></script>
   <link rel="icon" href="/icon.svg">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/locale.css">
   <title>BlockGlow</title>
   <meta name="description" content="Turn a building into a light show with one phone in each window.">
   <link rel="canonical" href="https://blockglow.deadlymind.com/">
+  <link rel="alternate" hreflang="en" href="https://blockglow.deadlymind.com/">
+  <link rel="alternate" hreflang="fr" href="https://blockglow.deadlymind.com/?lang=fr">
+  <link rel="alternate" hreflang="ar" href="https://blockglow.deadlymind.com/?lang=ar">
+  <link rel="alternate" hreflang="tr" href="https://blockglow.deadlymind.com/?lang=tr">
+  <link rel="alternate" hreflang="es" href="https://blockglow.deadlymind.com/?lang=es">
+  <link rel="alternate" hreflang="de" href="https://blockglow.deadlymind.com/?lang=de">
+  <link rel="alternate" hreflang="it" href="https://blockglow.deadlymind.com/?lang=it">
+  <link rel="alternate" hreflang="pt" href="https://blockglow.deadlymind.com/?lang=pt">
+  <link rel="alternate" hreflang="nl" href="https://blockglow.deadlymind.com/?lang=nl">
+  <link rel="alternate" hreflang="pl" href="https://blockglow.deadlymind.com/?lang=pl">
+  <link rel="alternate" hreflang="ru" href="https://blockglow.deadlymind.com/?lang=ru">
+  <link rel="alternate" hreflang="uk" href="https://blockglow.deadlymind.com/?lang=uk">
+  <link rel="alternate" hreflang="hi" href="https://blockglow.deadlymind.com/?lang=hi">
+  <link rel="alternate" hreflang="bn" href="https://blockglow.deadlymind.com/?lang=bn">
+  <link rel="alternate" hreflang="id" href="https://blockglow.deadlymind.com/?lang=id">
+  <link rel="alternate" hreflang="vi" href="https://blockglow.deadlymind.com/?lang=vi">
+  <link rel="alternate" hreflang="ja" href="https://blockglow.deadlymind.com/?lang=ja">
+  <link rel="alternate" hreflang="ko" href="https://blockglow.deadlymind.com/?lang=ko">
+  <link rel="alternate" hreflang="zh" href="https://blockglow.deadlymind.com/?lang=zh">
+  <link rel="alternate" hreflang="ur" href="https://blockglow.deadlymind.com/?lang=ur">
+  <link rel="alternate" hreflang="x-default" href="https://blockglow.deadlymind.com/">
   <link rel="manifest" href="/app.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png">
   <meta property="og:type" content="website">
@@ -40,7 +63,7 @@
   <noscript><p>Turn on JavaScript to design or join a show.</p></noscript><main inert>
     <section id="view" aria-label="Street view">
       <img class="still" src="/still.webp" alt="">
-      <div id="grid" role="group" aria-label="Windows. Move with arrow keys and press Enter to select."></div>
+      <div id="grid" dir="ltr" role="group" aria-label="Windows. Move with arrow keys and press Enter to select."></div>
       <div id="notice" role="status" hidden></div>
     </section>
     <div id="panel" tabindex="-1">
@@ -124,6 +147,6 @@
       <p id="fileError" tabindex="-1" role="alert" hidden></p>
     </div>
   </main>
-  <script type="module" src="src/app.js"></script>
+  <script type="module" src="/src/app.js"></script>
 </body>
 </html>

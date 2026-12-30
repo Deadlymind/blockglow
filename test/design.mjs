@@ -72,7 +72,7 @@ for(const engine of [chromium,firefox,webkit]){
         await page.waitForFunction(()=>!document.fullscreenElement);
         await untilTrue(()=>page.evaluate(async()=>await (await window.caches.match('/__last-view'))?.text()==='new'),'new design saved by worker',18000);
         const caches=await page.evaluate(async()=>{
-          const pages=await Promise.all(['/','/?look=new'].map(async path=>(await window.caches.match(path)).text()));
+          const pages=await Promise.all(['/','/?look=new'].map(async path=>(await window.caches.match(path,{ignoreVary:true})).text()));
           return pages.map(page=>page.includes('data-look="new"'));
         });
         assert.deepEqual(caches,[false,true]);

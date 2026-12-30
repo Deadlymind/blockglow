@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {english,bracket,format,plural} from '../src/en.js';
+import {english,bracket} from '../src/en.js';
+import {format,plural} from '../src/words.js';
 
 export function audit() {
   const failures=[];
@@ -67,10 +68,12 @@ export async function words(browser,url) {
   const p=await browser.newPage({viewport:{width:320,height:568}});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.goto(url+'?lang=qps');
+  await p.locator('#grid button').first().waitFor();
   await p.evaluate(instrument());
   const report=await p.evaluate(visitStates);
   assert.deepEqual(report.failures,[]);
   await p.goto(url+'bad?lang=qps');
+  await p.waitForFunction(()=>document.querySelector('h1').textContent.startsWith('⟦'));
   assert.deepEqual(await p.evaluate(audit),[]);
   assert.deepEqual(errors,[]);
   await p.close();
