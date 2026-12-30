@@ -1,0 +1,21 @@
+{
+  "name": "BlockGlow",
+  "short_name": "BlockGlow",
+  "description": "Turn a building into a light show with one phone in each window.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fff9ed",
+  "theme_color": "#fff9ed",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

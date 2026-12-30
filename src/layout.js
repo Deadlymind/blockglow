@@ -54,12 +54,30 @@ export function layout() {
           <div class="line"><h2>${t.pattern}</h2><button id="clear">${t.clear}</button></div>
           <div class="patterns">${modes.map(m => `<button data-mode="${m}">${icon(m)}${t.modes[m]}</button>`).join('')}</div>
           <p id="patternHint" hidden></p>
+          <div id="sign" hidden>
+            <label for="message">${t.message}</label>
+            <input id="message" type="text" maxlength="40" dir="auto" autocomplete="off">
+          </div>
+          <div id="film" hidden>
+            <div class="line"><button id="previous" aria-label="${t.previous}">${icon('minus')}</button>
+            <b id="position" role="status"></b><button id="next" aria-label="${t.next}">${icon('plus')}</button></div>
+            <div class="line"><button id="duplicate">${t.addFrame}</button><button id="remove">${t.removeFrame}</button></div>
+            <button id="watch" class="primary">${t.watch}</button>
+          </div>
         </section>
         <section>
           <h2>${t.palette}</h2>
           <div class="swatches">${colours.map((c,i) => `<button data-ink="${i+1}" aria-label="${t.colours[i]}" title="${t.colours[i]}" style="--ink:${c}">${icon('check')}</button>`).join('')}</div>
         </section>
-        <div><p id="shareError" role="alert" tabindex="-1" hidden></p>
+        <div>
+          <button id="schedule">${icon('clock')}<span></span></button>
+          <div id="event" hidden>
+            <label for="when"></label>
+            <input id="when" type="datetime-local" min="2001-01-01T00:00" max="2099-12-31T23:59">
+            <div class="line"><button id="midnight">${t.midnight}</button><button id="noTime">${t.noTime}</button></div>
+            <p id="eventHint" role="status" hidden></p>
+          </div>
+          <p id="shareError" role="alert" tabindex="-1" hidden></p>
         <button id="share" class="primary">${icon('qr')}${t.share}</button></div>
       </div>
       <div id="guest" hidden>
@@ -68,6 +86,7 @@ export function layout() {
           <div class="two">${counter('floor',t.floor)}${counter('column',t.column)}</div>
           <p>${t.countHint}</p>
         </section>
+        <p id="timeHint" hidden></p>
         <section class="guide">
           <p>${icon('sun')}${t.brightness}</p><p>${icon('tap')}${t.keep}</p><p>${icon('lock')}${t.sleep}</p>
         </section>
@@ -86,10 +105,16 @@ export function layout() {
   </footer>
   ${dialog('invite', t.invite, `<p>${t.shareTip}</p><div id="qr" role="img" aria-label="${t.qr}"></div>
     <input readonly id="url" aria-label="${t.share}"><button id="copy" class="primary">${icon('copy')}<span>${t.copy}</span></button>
+    <button id="print">${t.print}</button>
     <p id="copyHint" role="status"></p><p id="local" hidden>${t.local}</p>`)}
   ${dialog('about', t.help, t.instructions.map(([h,p]) => `<h3>${h}</h3><p>${p}</p>`).join('') + `<p>${t.accuracy}</p>`)}
   ${dialog('policy', t.privacy, `<p>${t.privateText}</p>`)}
   ${dialog('large',t.zoom,`<p id="zoomHint"></p><div id="magnified" dir="ltr"></div>`)}
   ${dialog('confirm', t.resetTitle, `<p>${t.resetNote}</p><div class="two"><button class="exit">${t.cancel}</button><button class="primary" id="replace">${t.reset}</button></div>`)}
+  <aside id="sheet">
+    <h2>${t.brand}</h2><p id="sheetTime"></p><div id="paperCode"></div>
+    <p>${t.printTip}</p><p>${t.joinPrint}</p><p id="printLocal">${t.local}</p>
+    <h3>${t.stair}</h3><div id="seats" dir="ltr"></div>
+  </aside>
   <button id="screen" aria-label="${t.stop}" hidden></button>`;
 }

@@ -8,6 +8,23 @@
   <link rel="icon" href="/icon.svg">
   <link rel="stylesheet" href="/style.css">
   <title>BlockGlow</title>
+  <meta name="description" content="Turn a building into a light show with one phone in each window.">
+  <link rel="canonical" href="https://blockglow.deadlymind.com/">
+  <link rel="manifest" href="/app.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://blockglow.deadlymind.com/">
+  <meta property="og:title" content="BlockGlow">
+  <meta property="og:description" content="Turn a building into a light show with one phone in each window.">
+  <meta property="og:image" content="https://blockglow.deadlymind.com/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Turn a building into a light show with one phone in each window.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="BlockGlow">
+  <meta name="twitter:description" content="Turn a building into a light show with one phone in each window.">
+  <meta name="twitter:image" content="https://blockglow.deadlymind.com/social.png">
+  <meta name="twitter:image:alt" content="Turn a building into a light show with one phone in each window.">
 </head>
 <body>
   <header inert>
@@ -47,14 +64,32 @@
         </section>
         <section>
           <div class="line"><h2>Pattern</h2><button id="clear" hidden>Clear drawing</button></div>
-          <div class="patterns"><button data-mode="heart" aria-pressed="true"><svg class="i-heart" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21 3 12C-2 5 6 0 12 7 18 0 26 5 21 12Z"/></svg>Heart</button><button data-mode="snow"><svg class="i-snow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3.4 7l17.2 10M3.4 10.4l4-1-1-4M20.6 13.5l-4 1 1 4M3.4 17 20.6 7M3.4 13.5l4 1-1 4M20.6 10.4l-4-1 1-4"/></svg>Snow</button><button data-mode="count"><svg class="i-count" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4M12 2v3m5 2 2-2M20 13.5a8 8 0 1 1-16 0 8 8 0 0 1 16 0M12 13.5l3-4"/></svg>Countdown</button><button data-mode="draw"><svg class="i-draw" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15 16 3q1-1 2 0l3 3q1 1 0 2L9 20l-6 1zM14 5l5 5M4 15l5 5"/></svg>Draw</button></div>
+          <div class="patterns"><button data-mode="heart" aria-pressed="true"><svg class="i-heart" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21 3 12C-2 5 6 0 12 7 18 0 26 5 21 12Z"/></svg>Heart</button><button data-mode="snow"><svg class="i-snow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3.4 7l17.2 10M3.4 10.4l4-1-1-4M20.6 13.5l-4 1 1 4M3.4 17 20.6 7M3.4 13.5l4 1-1 4M20.6 10.4l-4-1 1-4"/></svg>Snow</button><button data-mode="count"><svg class="i-count" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4M12 2v3m5 2 2-2M20 13.5a8 8 0 1 1-16 0 8 8 0 0 1 16 0M12 13.5l3-4"/></svg>Countdown</button><button data-mode="draw"><svg class="i-draw" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15 16 3q1-1 2 0l3 3q1 1 0 2L9 20l-6 1zM14 5l5 5M4 15l5 5"/></svg>Draw</button><button data-mode="text"><svg class="i-text" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3M12 4v16M8 20h8"/></svg>Text</button><button data-mode="film"><svg class="i-film" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4"/></svg>Film</button></div>
           <p id="patternHint" hidden></p>
+          <div id="sign" hidden>
+            <label for="message">Message</label>
+            <input id="message" type="text" maxlength="40" dir="auto" autocomplete="off">
+          </div>
+          <div id="film" hidden>
+            <div class="line"><button id="previous" aria-label="Previous frame"><svg class="i-minus" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <b id="position" role="status"></b><button id="next" aria-label="Next frame"><svg class="i-plus" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></div>
+            <div class="line"><button id="duplicate">Add a copy</button><button id="remove">Delete frame</button></div>
+            <button id="watch" class="primary">Play film</button>
+          </div>
         </section>
         <section>
           <h2>Light colour</h2>
           <div class="swatches"><button data-ink="1" aria-label="Poppy" title="Poppy" style="--ink:#ff3449"><svg class="i-check" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button><button data-ink="2" aria-label="Tangerine" title="Tangerine" style="--ink:#ff972e"><svg class="i-check" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button><button data-ink="3" aria-label="Sun" title="Sun" style="--ink:#ffdd51"><svg class="i-check" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button><button data-ink="4" aria-label="Mint" title="Mint" style="--ink:#42ecb2"><svg class="i-check" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button><button data-ink="5" aria-label="Sky" title="Sky" style="--ink:#62c5ff"><svg class="i-check" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button><button data-ink="6" aria-label="Lilac" title="Lilac" style="--ink:#be89ff"><svg class="i-check" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button><button data-ink="7" aria-label="Warm white" title="Warm white" style="--ink:#fff9e4"><svg class="i-check" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button></div>
         </section>
-        <div><p id="shareError" role="alert" tabindex="-1" hidden></p>
+        <div>
+          <button id="schedule"><svg class="i-clock" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2"/></svg><span></span></button>
+          <div id="event" hidden>
+            <label for="when"></label>
+            <input id="when" type="datetime-local" min="2001-01-01T00:00" max="2099-12-31T23:59">
+            <div class="line"><button id="midnight">Next midnight</button><button id="noTime">Remove time</button></div>
+            <p id="eventHint" role="status" hidden></p>
+          </div>
+          <p id="shareError" role="alert" tabindex="-1" hidden></p>
         <button id="share" class="primary"><svg class="i-qr" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 14v3h3v4m3 0v-1m0-6v1M14 21h-.5"/></svg>Share show</button></div>
       </div>
       <div id="guest" hidden>
@@ -71,6 +106,7 @@
   </div></div></div>
           <p>Count floors from the bottom and windows from the left as seen from the street.</p>
         </section>
+        <p id="timeHint" hidden></p>
         <section class="guide">
           <p><svg class="i-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>Turn up your brightness and face the screen out.</p><p><svg class="i-tap" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 14V6a2 2 0 0 1 4 0v6m0-2q1-1 2-1l6 3v4q0 2-2 5H9L3 14q1-3 5 0"/></svg>Keep this tab open. Tap the screen or press Esc to stop.</p><p><svg class="i-lock" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 15v1"/></svg>If the screen dims, turn off auto-lock on this device.</p>
         </section>

@@ -2,6 +2,7 @@ import { qrcode } from '../vendor/qrcode.mjs';
 import { calibrate, tickAt } from './clock.js';
 import { fresh, resize, at, address, modes, defaults, light, pixel, canLight, invitation, canCount } from './model.js';
 import { Draft, pack, unpack } from './draft.js';
+import { lettering } from './letters.js';
 import { t } from './en.js';
 import { layout } from './layout.js';
 import { icon } from './icons.js';
@@ -17,9 +18,11 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let hold = calm.matches, frozen = 0, sync = null, busy = false, lastCheck = 0;
 let plan, guest, selected, excluding, sample, cells, cursor, signature;
 let active = false, lock, lastTick, lastSecond, messageTimer;
-let stroke = null;
+let stroke = null, watching = false, settingTime = false;
+const editingFilm = () => plan.mode==='film' && !guest && !watching;
+const brushFrame = () => editingFilm() ? plan.frames[plan.frame||0] : plan.paint;
 const tick = () => tickAt(sync ? sync.now() : Date.now());
-const preview = () => hold ? frozen : tick();
+const preview = () => editingFilm() ? plan.frame||0 : hold ? frozen : tick();
 const draft = new Draft();
 let loadedHash;
 const pageState = () => ({guest, hash:location.hash});
@@ -35,9 +38,11 @@ function clearMessages() {
 }
 function load(localOnly=false) {
   stop();
+  watching=settingTime=false;
   for (const modal of all('dialog[open]')) modal.close();
   clearMessages();
   loadedHash = location.hash;
+  delete $('#when').dataset.invalid;
   const data = draft.load(loadedHash.slice(1),localOnly);
   ({plan,selected,guest,sample}=data);
   excluding = false;
@@ -124,7 +129,7 @@ function draw(tick) {
 function magnify() {
   if (!$('#large').open) return;
   const area = $('#magnified');
-  $('#zoomHint').textContent = excluding ? t.pickMode : !guest && plan.mode === 'draw' ? t.largeDraw : t.countHint;
+  $('#zoomHint').textContent = excluding ? t.pickMode : !guest && (plan.mode === 'draw' || editingFilm()) ? t.largeDraw : t.countHint;
   if (area.dataset.size !== signature) {
     area.dataset.size = signature;
     area.style.gridTemplateColumns = '42px repeat('+plan.cols+',48px)';
@@ -158,13 +163,13 @@ function magnify() {
 }
 function updateGrid() {
   wall();
-  const painting = !guest && (excluding || plan.mode === 'draw');
+  const painting = !guest && (excluding || plan.mode === 'draw' || editingFilm());
   grid.classList.toggle('paint', painting);
   for (const [i,button] of cells.entries()) {
     button.tabIndex = i === cursor ? 0 : -1;
     button.classList.toggle('selected',guest && i === selected);
     button.classList.toggle('out',!!plan.skip[i]);
-    press(button,excluding ? !!plan.skip[i] : guest ? selected === i : painting && !!plan.paint[i]);
+    press(button,excluding ? !!plan.skip[i] : guest ? selected === i : painting && !!brushFrame()[i]);
   }
   draw(preview());
   magnify();
@@ -186,8 +191,8 @@ function refresh() {
   $('#sample').hidden = !sample;
   $('#editor').hidden = guest;
   $('#guest').hidden = !guest;
-  $('#play').innerHTML = icon(hold ? 'play':'pause');
-  $('#play').setAttribute('aria-label',hold ? t.play : t.pause);
+  $('#play').innerHTML = icon(hold||editingFilm() ? 'play':'pause');
+  $('#play').setAttribute('aria-label',hold||editingFilm() ? t.play : t.pause);
   setNumber('rows',plan.rows);
   setNumber('cols',plan.cols);
   const count = plan.skip.reduce((n,v) => n+v,0);
@@ -198,11 +203,24 @@ function refresh() {
   $('#maskHint').hidden = !excluding;
   for (const button of all('[data-mode]')) {
     press(button,button.dataset.mode === plan.mode);
-    button.disabled = button.dataset.mode === 'count' && !canCount(plan);
+    button.disabled = ['count','text'].includes(button.dataset.mode) && !canCount(plan);
   }
-  $('#clear').hidden = plan.mode !== 'draw';
-  hint('#patternHint',excluding ? '' : plan.mode === 'draw' ? t.drawMode :
-    plan.mode === 'count' ? t.countdown : !canCount(plan) ? t.small : '');
+  $('#clear').hidden = plan.mode !== 'draw' && !editingFilm();
+  $('#sign').hidden=plan.mode!=='text';
+  $('#film').hidden=plan.mode!=='film';
+  if (plan.mode==='text' && $('#message').value!==plan.sign.message) $('#message').value=plan.sign.message;
+  if (plan.mode==='film') {
+    const n=plan.frame||0, length=plan.frames.length;
+    $('#position').textContent=t.frame(n+1,length);
+    $('#previous').disabled=n===0 || watching;
+    $('#next').disabled=n===length-1 || watching;
+    $('#duplicate').disabled=length===5 || watching;
+    $('#remove').disabled=length===1 || watching;
+    $('#watch').textContent=watching?t.editFrame:t.watch;
+  }
+  const hints={draw:t.drawMode,film:t.filmTip,text:t.textTip,count:plan.when?t.realCount:t.countdown};
+  hint('#patternHint',excluding ? '' : hints[plan.mode] || (!canCount(plan) ? t.small : ''));
+  refreshTime();
   for (const b of all('[data-ink]')) press(b, +b.dataset.ink === plan.ink);
   const [floor,col] = selected < 0 ? ['',''] : address(plan,selected);
   setNumber('floor',floor,plan.rows);
@@ -306,13 +324,13 @@ function mark(i, value) {
     if (plan.skip[selected]) selected = -1;
   } else {
     if (plan.skip[i]) return notice(t.noJoin);
-    plan.paint[i] = value;
+    brushFrame()[i] = value;
   }
   move(i);
   change();
 }
 function brush(i) {
-  return excluding ? 1 - plan.skip[i] : plan.paint[i] === plan.ink ? 0 : plan.ink;
+  return excluding ? 1 - plan.skip[i] : brushFrame()[i] === plan.ink ? 0 : plan.ink;
 }
 grid.onpointerdown = event => {
   const button = event.target.closest('[data-i]');
@@ -347,11 +365,17 @@ $('#join').onclick = () => panel(true);
 $('#design').onclick = () => panel(false);
 $('#omit').onclick = () => { excluding = !excluding; refresh(); };
 $('#restore').onclick = () => { plan.skip.fill(0); excluding = false; change(); };
-$('#clear').onclick = () => { plan.paint.fill(0); excluding = false; change(); };
+$('#clear').onclick = () => { brushFrame().fill(0); excluding = false; change(); };
 for (const b of all('[data-mode]')) b.onclick = () => {
   excluding = false;
   if (plan.mode !== b.dataset.mode) plan.ink = defaults[modes.indexOf(b.dataset.mode)];
   plan.mode = b.dataset.mode;
+  watching=false;
+  if (plan.mode==='text') plan.sign??=lettering(t.sampleText);
+  if (plan.mode==='film') {
+    plan.frames??=[plan.paint.slice()];
+    plan.frame??=0;
+  }
   change();
 };
 for (const b of all('[data-ink]')) b.onclick = () => {
@@ -359,7 +383,83 @@ for (const b of all('[data-ink]')) b.onclick = () => {
   excluding = false;
   change();
 };
+$('#message').oninput = event => {
+  const text=event.target.value.slice(0,40);
+  plan.sign=lettering(text);
+  change();
+};
+function nextFrame(index) {
+  plan.frame=index;
+  excluding=false;
+  save(false);
+  refresh();
+}
+$('#previous').onclick=()=>nextFrame(plan.frame-1);
+$('#next').onclick=()=>nextFrame(plan.frame+1);
+$('#duplicate').onclick=()=>{
+  plan.frames.splice(plan.frame+1,0,brushFrame().slice());
+  plan.frame++;
+  excluding=false;
+  change();
+};
+$('#remove').onclick=()=>{
+  plan.frames.splice(plan.frame,1);
+  plan.frame=Math.min(plan.frames.length-1,plan.frame);
+  change();
+};
+$('#watch').onclick=()=>{
+  watching=!watching;
+  excluding=false;
+  if (watching) hold=false;
+  refresh();
+};
+
+function localDate(ms) {
+  const date=new Date(ms);
+  return new Date(ms-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+function timeText() {
+  const date=new Intl.DateTimeFormat(document.documentElement.lang,{
+    year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
+  }).format(plan.when);
+  return t.scheduled(date);
+}
+function refreshTime() {
+  const timed=plan.mode==='count';
+  const show=timed || settingTime || !!plan.when;
+  $('#schedule').hidden=show;
+  $('#schedule span').textContent=t.schedule;
+  $('#event').hidden=!show;
+  $('#event label').textContent=timed?t.target:t.eventTime;
+  const input=$('#when');
+  if (document.activeElement!==input && !input.dataset.invalid) input.value=plan.when?localDate(plan.when):'';
+  const past=plan.when && timed && tick()>=plan.when/500;
+  hint('#eventHint',input.dataset.invalid?t.badTime:past?t.past:plan.when?timeText():'');
+  hint('#timeHint',plan.when?timeText():'');
+}
+$('#schedule').onclick=()=>{settingTime=true;refreshTime();$('#when').focus();};
+function setTime(ms) {
+  delete $('#when').dataset.invalid;
+  settingTime=false;
+  plan.when=ms;
+  change();
+}
+$('#when').onchange=e=>{
+  const input=e.target;
+  const ms=Date.parse(input.value);
+  if (input.validity.valid && Number.isFinite(ms) && localDate(ms)===input.value) return setTime(ms);
+  input.dataset.invalid='1';
+  refreshTime();
+};
+$('#noTime').onclick=()=>setTime(undefined);
+$('#midnight').onclick=()=>{
+  const time=new Date(tick()*500);
+  time.setHours(24,0,0,0);
+  setTime(time.getTime());
+};
+
 $('#play').onclick = () => {
+  if (editingFilm()) return $('#watch').click();
   frozen = tick();
   hold = !hold;
   refresh();
@@ -384,6 +484,8 @@ $('#privacy').onclick = () => open('#policy');
 $('#reset').onclick = () => open('#confirm');
 function replace(data,remember=true) {
   ({plan,selected}=data);
+  watching=settingTime=false;
+  delete $('#when').dataset.invalid;
   guest=false;
   excluding=false;
   cursor=Math.max(0,selected);
@@ -441,18 +543,56 @@ function fail(selector,text) {
   $(selector).focus();
   $(selector).scrollIntoView({block:'center'});
 }
-$('#share').onclick = () => {
-  if (!$('#invalidSize').hidden) return fail('#shareError',t.number);
-  if (!plan.paint.some((_,i) => canLight(plan,i))) return fail('#shareError',t.none);
-  const link = location.origin + location.pathname + '#' + invitation(plan);
-  const qr = qrcode(0,'M');
+function qrCode() {
+  const link = location.origin+location.pathname+'#'+invitation(plan);
+  const qr=qrcode(0,'M');
   qr.addData(link);
   qr.make();
-  $('#qr').innerHTML = qr.createSvgTag({scalable:true});
+  return {link,svg:qr.createSvgTag({scalable:true})};
+}
+function shareProblem() {
+  if ($('#when').dataset.invalid) return t.badTime;
+  if (!$('#invalidSize').hidden) return t.number;
+  if (plan.mode==='count' && plan.when && tick()>=plan.when/500) return t.past;
+  if (!plan.paint.some((_,i)=>canLight(plan,i))) return t.none;
+  return '';
+}
+$('#share').onclick = () => {
+  const problem=shareProblem();
+  if (problem) return fail('#shareError',problem);
+  const {link,svg}=qrCode();
+  $('#qr').innerHTML=svg;
   $('#url').value = link;
   $('#copyHint').textContent = '';
   $('#local').hidden = !['localhost','127.0.0.1','[::1]'].includes(location.hostname);
   open('#invite');
+};
+function makeSheet() {
+  const problem=shareProblem();
+  $('#sheetTime').textContent=problem || (plan.when?timeText():t.blankTime);
+  $('#printLocal').hidden=!['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+  $('#paperCode').innerHTML=problem?'':qrCode().svg;
+  const seats=$('#seats');
+  seats.style.gridTemplateColumns='repeat('+(plan.cols+1)+',1fr)';
+  seats.style.gridTemplateRows='repeat('+(plan.rows+1)+',1fr)';
+  seats.replaceChildren();
+  function cell(label,header=false) {
+    const node=document.createElement(header?'b':'span');
+    node.textContent=label;
+    seats.append(node);
+  }
+  cell('',true);
+  for (let j=1;j<=plan.cols;j++) cell(j,true);
+  for (let floor=plan.rows;floor>=1;floor--) {
+    cell(floor,true);
+    for (let j=1;j<=plan.cols;j++) cell(plan.skip[at(plan,floor,j)]?'×':'');
+  }
+}
+window.addEventListener('beforeprint',makeSheet);
+$('#print').onclick=()=>{
+  makeSheet();
+  $('#invite').close();
+  setTimeout(()=>window.print(),120);
 };
 $('#url').onclick = event => event.target.select();
 $('#copy').onclick = async () => {
@@ -484,7 +624,10 @@ $('#start').onclick = () => {
   screen.hidden = false;
   screen.focus({preventScroll:true});
   document.body.classList.add('showing');
-  screen.requestFullscreen?.({navigationUI:'hide'}).catch(() => {});
+  // Escape may arrive while the browser is still switching to full screen.
+  screen.requestFullscreen?.({navigationUI:'hide'}).then(() => {
+    if (!active && document.fullscreenElement===screen) return document.exitFullscreen().finally(focusStart);
+  }).catch(() => {});
   wake();
 };
 function stop() {
@@ -503,7 +646,12 @@ function focusStart() {
   });
 }
 screen.onclick = stop;
-document.addEventListener('fullscreenchange',() => { if (!document.fullscreenElement) stop(); });
+document.addEventListener('fullscreenchange',() => {
+  if (!document.fullscreenElement) {
+    if (active) stop();
+    else focusStart();
+  }
+});
 document.addEventListener('keydown',e => {
   if (active && e.key === 'Escape') stop();
   if (active && e.key === 'Tab') e.preventDefault();
@@ -521,6 +669,7 @@ function clockLabel() {
   const now = sync ? sync.now() : Date.now();
   const time = new Date(now).toTimeString().slice(0,8);
   lastSecond = Math.floor(now / 1000);
+  if (plan.when && plan.mode==='count' && now>=plan.when) refreshTime();
   $('#clock').disabled = busy;
   $('#clock').innerHTML = icon('clock') + (busy ? t.syncing : sync ? t.synced + ' · ' + time : t.unsynced);
 }
@@ -575,7 +724,7 @@ function update() {
     }
   } else {
     if (Math.floor(ms / 1000) !== lastSecond) clockLabel();
-    if (!hold && plan.mode!=='draw' && !$('#large').open && lastTick !== current) draw(current);
+    if (!hold && !editingFilm() && plan.mode!=='draw' && !$('#large').open && lastTick !== current) draw(current);
   }
 }
 load();

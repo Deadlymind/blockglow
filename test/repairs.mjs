@@ -108,7 +108,7 @@ export async function repairs(browser,url) {
   await find('#guest').waitFor();await press('#help');
   await p.goBack();await find('#about').waitFor({state:'hidden'});
   await press('#start');await p.keyboard.press('Escape');
-  await p.waitForFunction(()=>document.activeElement.id==='start');
+  await p.waitForFunction(()=>!document.fullscreenElement && document.activeElement.id==='start');
 
   await press('#design');await press('#zoom');
   const size=await find('[data-cell="0"]').boundingBox();

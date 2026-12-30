@@ -3,7 +3,10 @@ import { encode,decode,fresh } from './model.js';
 const latest = 'blockglow-draft-2';
 const tab = 'blockglow-tab-2:';
 export const pack = (plan,selected = -1) => ({
-  show:encode(plan), art:encode({...plan,mode:'draw'}), selected
+  show:encode(plan), art:encode({...plan,mode:'draw'}), selected,
+  film:plan.frames && plan.mode!=='film' ? encode({...plan,mode:'film'}) : undefined,
+  sign:plan.sign && plan.mode!=='text' ? {...plan.sign,columns:[...plan.sign.columns]} : undefined,
+  frame:plan.frame
 });
 
 export function unpack(record) {
@@ -12,6 +15,18 @@ export function unpack(record) {
   if (!plan || !art || art.mode !== 'draw' || art.rows !== plan.rows || art.cols !== plan.cols ||
       !art.skip.every((v,i) => plan.skip[i] === v)) return null;
   plan.paint = art.paint;
+  if (record.film) {
+    const film=decode(record.film);
+    if (!film?.frames || film.rows!==plan.rows || film.cols!==plan.cols) return null;
+    plan.frames=film.frames;
+  }
+  if (record.sign) {
+    const {message,height,columns}=record.sign;
+    if (typeof message!=='string' || message.length>40 || ![5,8].includes(height) ||
+        !Array.isArray(columns) || columns.length>200 || columns.some(n=>!Number.isInteger(n)||n<0||n>255)) return null;
+    plan.sign={message,height,columns:Uint8Array.from(columns)};
+  }
+  if (plan.frames) plan.frame=Number.isInteger(record.frame) && plan.frames[record.frame] ? record.frame : 0;
   const i = record.selected;
   return {plan, selected:Number.isInteger(i) && !plan.skip[i] && i>=0 && i<plan.paint.length ? i : -1};
 }

@@ -31,7 +31,30 @@ const shell = layout()
   .replace('id="rows"','id="rows" value="9"').replace('id="cols"','id="cols" value="9"')
   .replace(/id="(restore|clear)"/g,'id="$1" hidden')
   .replace(/<div class="view-head">[\s\S]*?<div id="notice"/,'<div id="notice"');
+const canonical='https://blockglow.deadlymind.com/';
+page('app.webmanifest',JSON.stringify({
+  name:t.brand,short_name:t.brand,description:t.social,start_url:'/',display:'standalone',
+  background_color:'#fff9ed',theme_color:'#fff9ed',
+  icons:[192,512].map(size=>({src:'/icon-'+size+'.png',sizes:size+'x'+size,type:'image/png'}))
+},null,2)+'\n');
 page('index.html',`${head(t.brand)}
+  <meta name="description" content="${t.social}">
+  <link rel="canonical" href="${canonical}">
+  <link rel="manifest" href="/app.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="${canonical}">
+  <meta property="og:title" content="${t.brand}">
+  <meta property="og:description" content="${t.social}">
+  <meta property="og:image" content="${canonical}social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${t.social}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${t.brand}">
+  <meta name="twitter:description" content="${t.social}">
+  <meta name="twitter:image" content="${canonical}social.png">
+  <meta name="twitter:image:alt" content="${t.social}">
 </head>
 <body>
   ${shell.trim()}

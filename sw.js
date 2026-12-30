@@ -1,8 +1,8 @@
-const cacheName = 'blockglow-v2';
+const cacheName = 'blockglow-v3';
 const files = [
-  './','./index.html','./404.html','./icon.svg','./still.webp','./style.css','./fonts/atkinson-next-latin.woff2',
+  './','./index.html','./404.html','./icon.svg','./app.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./still.webp','./style.css','./fonts/atkinson-next-latin.woff2',
   './src/app.js','./src/clock.js','./src/model.js','./src/en.js','./src/layout.js','./src/icons.js',
-  './src/street.js','./src/draft.js','./vendor/qrcode.mjs'
+  './src/street.js','./src/draft.js','./src/letters.js','./vendor/qrcode.mjs'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files.map(url => new Request(url,{credentials:'omit',cache:'reload'})))).then(() => self.skipWaiting()));

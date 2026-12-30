@@ -4,6 +4,7 @@ import { chromium, firefox, webkit } from 'playwright';
 import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
 import { serve } from '../tools/serve.mjs';
+import { checkShows, features } from './shows.mjs';
 import { repairs } from './repairs.mjs';
 import { prove } from './proof.mjs';
 import { at, address, fresh, encode, decode, pixel, resize } from '../src/model.js';
@@ -96,12 +97,14 @@ async function check(browser) {
 }
 try {
   patterns();
+  checkShows();
   for (const type of [chromium,firefox,webkit]) browsers.push(await type.launch());
   const pair = await Promise.all(browsers.slice(0,2).map(b => b.newPage()));
   await prove(pair.map(p => ({ go:url => p.goto(url), run: code => p.evaluate(code) })));
   await Promise.all(pair.map(p => p.close()));
   for (const browser of browsers) await check(browser);
   await repairs(browsers[0],url);
+  for (const browser of browsers) await features(browser,url);
 } finally {
   await Promise.all(browsers.map(b => b.close()));
   server.close();
