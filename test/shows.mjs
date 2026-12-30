@@ -22,6 +22,8 @@ export function checkShows() {
     film.skip[2]=1;
     const data=invitation(film),opened=decode(data);
     assert.ok(opened && data.length<=1600);
+    assert.equal(opened.frame,0);
+    assert.equal(unpack(pack({...film,frame:3})).plan.frame,3);
     assert.equal(decode(data.slice(0,-1)),null);
     assert.equal(decode(data.slice(0,14)+'!'+data.slice(15)),null);
     for (let frame=0;frame<5;frame++) {
@@ -83,11 +85,37 @@ export async function features(browser,url) {
   assert.equal(await find('#seats>*').count(),100);
   assert.equal(await find('#paperCode svg').count(),1);
   assert.match(await find('#sheetTime').textContent(),/\d/);
-  const guest=await browser.newPage();
-  await guest.goto(link);
-  await guest.locator('#guest').waitFor();
-  assert.equal(await guest.locator('#when').inputValue(),date);
-  assert.equal(await guest.locator('#grid button').count(),81);
-  await guest.close();await p.close();
+  for (const mode of ['classic','new']) {
+    // Each recipient must have no previously saved session for this link.
+    const guest=await browser.newPage({viewport:{width:390,height:844}});
+    const incoming=new URL(link);
+    if(mode==='new')incoming.searchParams.set('look','new');
+    await guest.goto(incoming.href);
+    const control=q=>guest.locator(q);
+    await control('#guest').waitFor();
+    assert.equal(await control('html').getAttribute('data-look')||'classic',mode);
+    assert.equal(await control('#when').inputValue(),date);
+    assert.equal(await control('#grid button').count(),81);
+    const step=async(button,index,total,lit)=>{
+      await control(button).click();
+      assert.equal(await control('#position').textContent(),'Frame '+(index+1)+' of '+total);
+      assert.deepEqual(await control('#grid .lit').evaluateAll(nodes=>nodes.map(n=>+n.dataset.i)),lit);
+      assert.equal(await control('#previous').isEnabled(),index>0);
+      assert.equal(await control('#next').isEnabled(),index+1<total);
+    };
+    await step('#design',0,2,[0]);
+    await step('#next',1,2,[0,1]);
+    await step('#duplicate',2,3,[0,1]);
+    await step('#previous',1,3,[0,1]);
+    await guest.reload();
+    await control('#film').waitFor();
+    assert.equal(await control('#position').textContent(),'Frame 2 of 3');
+    await step('#undo',1,2,[0,1]);
+    await step('#previous',0,2,[0]);
+    await step('#duplicate',1,3,[0]);
+    await step('#next',2,3,[0,1]);
+    await guest.close();
+  }
+  await p.close();
 }
 

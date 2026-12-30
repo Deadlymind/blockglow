@@ -186,6 +186,9 @@ export function decode(str) {
         const count=bytes[index++];
         if (!(count>=1 && count<=5)) return null;
         plan.frames=Array.from({length:count},()=>new Uint8Array(size));
+        // Invitations carry the film, not the sender's editor position.
+        // A local draft can restore a different frame when unpacked.
+        plan.frame=0;
       }
     }
     let bit=index*8;
