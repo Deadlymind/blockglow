@@ -73,6 +73,8 @@ html[dir=rtl] :is(button,summary) {letter-spacing:normal}
   html:not(:lang(en)) #share{padding-inline:7px}
   html:not(:lang(en)) #large .line{flex-wrap:wrap}
   html:not(:lang(en)) .line h2{flex-basis:min-content;font-size:21px}
+  /* The short pattern label can otherwise shrink to one CJK character. */
+  html:is(:lang(ja),:lang(zh)) .line:has(>#clear)>h2{flex-basis:auto;white-space:nowrap}
   html:not(:lang(en)) .patterns button{font-size:14px}
 }
 @media screen and (max-width:400px){

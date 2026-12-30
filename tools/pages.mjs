@@ -58,7 +58,7 @@ function top(modern,title,lang) {
 }
 
 page('app.webmanifest',JSON.stringify({
-  name:English.brand,short_name:English.brand,description:English.social,start_url:'/',display:'standalone',
+  name:English.brand,short_name:English.brand,start_url:'/',display:'standalone',
   background_color:'#fff9ed',theme_color:'#fff9ed',
   icons:[192,512].map(size=>({src:'/icon-'+size+'.png',sizes:size+'x'+size,type:'image/png'}))
 },null,2)+'\n');

@@ -10,7 +10,7 @@ const sameWords=new Set('de.modes.count de.modes.text de.modes.film de.start fr.
 function compare(source,result,path){
  if(typeof source==='string'){
   assert.equal(typeof result,'string',path);
-  if(source===result)assert(shared.has(path.split('.')[1]) || sameWords.has(path),'English unchanged at '+path);
+  if(source===result)assert(shared.has(path.slice(path.indexOf('.')+1)) || sameWords.has(path),'English unchanged at '+path);
   assert(result.length||!source.length,path);
   assert(!/[⟦⟧\uFFFD]/.test(result),path);
   assert.deepEqual(slots(source),slots(result),path);

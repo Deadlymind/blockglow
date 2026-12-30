@@ -65,6 +65,16 @@ async function exercise(modern,lang) {
     pictures++;
     assert(stats.overflow<=0,key+' page overflow '+stats.overflow);
     assert.deepEqual(stats.cut,[],key+' cut '+JSON.stringify(stats.cut));
+    if(['ja','zh'].includes(lang) && ['start','drawing'].includes(name)){
+      const heading=find('#editor .line:has(>#clear)>h2');
+      assert.equal(await heading.textContent(),w.pattern);
+      const lines=await heading.evaluate(el=>{
+        const text=document.createRange();
+        text.selectNodeContents(el);
+        return new Set([...text.getClientRects()].map(r=>Math.round(r.top))).size;
+      });
+      assert.equal(lines,1,key+' pattern label must fit one line');
+    }
   }
   try {
     const response=await p.goto(home+query);

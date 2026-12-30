@@ -2,6 +2,10 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
 
+const manifest=JSON.parse(await readFile(new URL('../app.webmanifest',import.meta.url)));
+assert.equal(manifest.name,'BlockGlow');
+assert(!Object.hasOwn(manifest,'description'),'The single shared manifest must stay language-neutral');
+
 // Resolve the early script's timer explicitly so a slow CI host cannot
 // change the result of the first-paint and offline fallback checks.
 const script=await readFile(new URL('../language-start.js',import.meta.url),'utf8');
