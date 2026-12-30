@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium,firefox,webkit} from 'playwright';
 import {decode} from '../src/model.js';
+import {untilTrue} from './wait.mjs';
 
 const home='https://blockglow.deadlymind.com/';
 const other='https://another-app.deadlymind.com/';
@@ -69,7 +70,7 @@ for(const engine of [chromium,firefox,webkit]){
         assert.equal(await page.locator('#screen').evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(66, 236, 178)');
         await page.locator('#screen').click();
         await page.waitForFunction(()=>!document.fullscreenElement);
-        await page.waitForFunction(async()=>await (await window.caches.match('/__last-view'))?.text()==='new');
+        await untilTrue(()=>page.evaluate(async()=>await (await window.caches.match('/__last-view'))?.text()==='new'),'new design saved by worker',18000);
         const caches=await page.evaluate(async()=>{
           const pages=await Promise.all(['/','/?look=new'].map(async path=>(await window.caches.match(path)).text()));
           return pages.map(page=>page.includes('data-look="new"'));

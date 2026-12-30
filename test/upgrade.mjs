@@ -3,7 +3,9 @@ import { once } from 'node:events';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { serve } from '../tools/serve.mjs';
+import { untilTrue } from './wait.mjs';
 
 // Exercise the original app and worker at the same origin as the upgrade,
 // with no production traffic or copies of the old saved data in the repo.
@@ -48,10 +50,10 @@ async function snapshot() {
   };
 }
 
-export async function upgrade({go,run,until:poll,shot=async()=>{}}) {
+export async function upgrade({go,run,shot=async()=>{}}) {
   let server=previousRelease();
   const inspect=()=>run('('+snapshot.toString()+')()');
-  const until=async (expr,timeout)=>assert.notEqual(await poll(expr,timeout),false,'Timed out waiting for '+expr);
+  const until=(expr,timeout)=>untilTrue(()=>run(expr),expr,timeout);
   const ready=()=>until('!!document.querySelector("#grid button") && navigator.serviceWorker.controller?.state==="activated"',12000);
   const offline=async (url,status=200)=>{
     const response=await go(url);
@@ -81,6 +83,7 @@ export async function upgrade({go,run,until:poll,shot=async()=>{}}) {
     const port=server.address().port,base='http://127.0.0.1:'+port+'/';
     await go(base);
     await ready();
+    assert.deepEqual(await run('caches.keys()'),['blockglow-v1']);
     const legacy=await run(`(()=>{
       for (const q of ['[data-mode=draw]','[data-ink="4"]','[data-i="3"]','[data-i="4"]']) document.querySelector(q).click();
       return localStorage.getItem('blockglow-draft-1');
@@ -88,7 +91,18 @@ export async function upgrade({go,run,until:poll,shot=async()=>{}}) {
     assert.ok(legacy);
     await stop(server);
     server=serve(port);
+    let fetchedWorker=false;
+    server.on('request',req=>{
+      if(req.url==='/sw.js' && req.method==='GET'){
+        fetchedWorker=true;
+        console.log('Browser requested the replacement worker');
+      }
+    });
     await once(server,'listening');
+    // Give the original registration a quiet interval before returning.
+    // A normal navigation must discover and activate the new release.
+    // No registration, update() or cache manipulation by the test.
+    await sleep(1500);
     await go(base);
     await until(`(async()=>{
       const reg=await navigator.serviceWorker.getRegistration();
@@ -96,6 +110,8 @@ export async function upgrade({go,run,until:poll,shot=async()=>{}}) {
         !reg.installing && !reg.waiting && !(await caches.keys()).includes('blockglow-v1') &&
         !!(await caches.match('/?look=new',{ignoreVary:true}));
     })()`,15000);
+    assert(fetchedWorker,'No request for the replacement worker on the new server');
+    console.log('Replacement active, original cache gone',await run('caches.keys()'));
     await go(base);
     await check('classic');
     assert.equal(await run("localStorage.getItem('blockglow-draft-1')"),legacy);
@@ -144,7 +160,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)) {
       assert(response,'No navigation response for '+url);
       return response;
     };
-    await upgrade({go,run:code=>p.evaluate(code),until:(expr,timeout)=>p.waitForFunction(expr,undefined,{timeout})});
+    await upgrade({go,run:code=>p.evaluate(code)});
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
 }
