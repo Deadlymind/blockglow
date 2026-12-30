@@ -133,7 +133,9 @@ export function street(view,plan) {
   const bw=W-2*X, bh=ground-Y;
   const grid = view.querySelector('#grid');
   Object.assign(grid.style, {
-    left:(X+padding)+'px', top:Y+H*.015+'px', width:gridW+'px', height:gridH+'px',
+    // Percentages also fit the intervening paint when rotating a phone,
+    // before ResizeObserver can rebuild the canvas for its new size.
+    left:100*(X+padding)/W+'%', top:100*(Y+H*.015)/H+'%', width:100*gridW/W+'%', height:100*gridH/H+'%',
     gridTemplateColumns:'repeat('+cols+', 1fr)',gridTemplateRows:'repeat('+rows+', 1fr)',
     '--unit':Math.min(w,h)+'px'
   });
@@ -210,4 +212,3 @@ export function street(view,plan) {
   // A little dry-ink texture, at the same locations on every redraw.
   for(let i=0; i<22000; i++) box(rnd()*W,rnd()*H,u,u,rnd()<.5?'#fff3d50b':'#33172918');
 }
-

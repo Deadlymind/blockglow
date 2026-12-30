@@ -24,6 +24,7 @@ function page(file,content) {
 const shell = layout()
   .replace('<canvas aria-hidden="true"></canvas>', '<img class="still" src="/still.webp" alt="">')
   .replace('<main>', '<noscript><p>'+t.noScript+'</p></noscript><main inert>')
+  .replace(/<button id="skip">.*?<\/button>/,'')
   .replace('<header>','<header inert>')
   .replace(/<footer>[\s\S]*/,'')
   .replace('id="design"','id="design" aria-pressed="true"')
@@ -66,6 +67,7 @@ page('404.html',`${head(t.missing)}
 </head>
 <body class="missing">
   <main><img src="/icon.svg" alt="" width="68"><h1>${t.missing}</h1><a href="/">${t.back}</a></main>
+  <script type="module" src="/src/missing.js"></script>
 </body>
 </html>
 `);

@@ -1,7 +1,7 @@
-const cacheName = 'blockglow-v3';
+const cacheName = 'blockglow-v4';
 const files = [
   './','./index.html','./404.html','./icon.svg','./app.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./still.webp','./style.css','./fonts/atkinson-next-latin.woff2',
-  './src/app.js','./src/clock.js','./src/model.js','./src/en.js','./src/layout.js','./src/icons.js',
+  './src/app.js','./src/clock.js','./src/model.js','./src/en.js','./src/missing.js','./src/layout.js','./src/icons.js',
   './src/street.js','./src/draft.js','./src/letters.js','./vendor/qrcode.mjs'
 ];
 self.addEventListener('install', event => {

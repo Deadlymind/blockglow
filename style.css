@@ -275,8 +275,15 @@ noscript p{text-align:center;padding:14px;color:#9a1825}
 
 
 /* Short films, the scrolling sign and scheduled shows */
-.patterns{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.patterns button{min-height:73px;gap:6px}
+.patterns{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(5.8em,calc((100% - 16px)/3))),1fr));gap:7px}
+.patterns button{min-height:73px;gap:6px;overflow-wrap:normal;hyphens:auto}
+#editor,#guest{grid-template-columns:minmax(0,1fr)}
+.view-head,.view-foot{min-width:0}
+.view-head span,.view-foot span{min-width:0;overflow-wrap:anywhere}
+#clock{max-width:100%;overflow-wrap:anywhere}
+#clock svg{flex-shrink:1}
+#view.foot-outside .view-foot{flex-wrap:wrap}
+#when{max-width:100%}
 #sign,#film,#sheet h3{margin-top:14px}
 #when,#message{display:block;width:100%;min-height:50px;background:white;border:1.5px solid #927e78;padding:8px;border-radius:12px}
 #editor,#editor>*,#event,#sign{min-width:0}
@@ -322,3 +329,7 @@ noscript p{text-align:center;padding:14px;color:#9a1825}
   #seats b{background:#eee}
 }
 
+
+#skip{position:fixed;inset-inline-start:12px;top:8px;transform:translateY(-200%);background:var(--paper);padding:10px 15px;border-radius:10px;z-index:8}
+#skip:focus{transform:none}
+#clockHint{color:#9a1825}

@@ -4,9 +4,9 @@ import { icon } from './icons.js';
 
 function counter(id, label) {
   return `<div><label for="${id}">${label}</label><div class="counter">
-    <button data-step="-1" aria-label="${t.less(label)}">${icon('minus')}</button>
+    <button data-step="-1" aria-label="${t.less[id]}">${icon('minus')}</button>
     <input type="number" id="${id}" min="1" max="${MAX}" inputmode="numeric" required>
-    <button data-step="1" aria-label="${t.more(label)}">${icon('plus')}</button>
+    <button data-step="1" aria-label="${t.more[id]}">${icon('plus')}</button>
   </div></div>`;
 }
 function dialog(id, title, contents) {
@@ -17,7 +17,8 @@ function dialog(id, title, contents) {
 }
 
 export function layout() {
-  return `<header>
+  return `<button id="skip">${t.skip}</button>
+  <header>
     <h1><img src="icon.svg" alt="">${t.brand}</h1><span>${t.tagline}</span>
     <button id="reset" aria-label="${t.reset}">${icon('reset')}<span>${t.reset}</span></button>
     <button id="help" aria-label="${t.help}">${icon('help')}<span>${t.help}</span></button>
@@ -34,7 +35,7 @@ export function layout() {
       </div>
       <div id="notice" role="status" hidden></div>
     </section>
-    <div id="panel">
+    <div id="panel" tabindex="-1">
       <nav>
         <button id="design">${icon('edit')}${t.edit}</button>
         <button id="join">${icon('phone')}${t.join}</button>
@@ -90,6 +91,7 @@ export function layout() {
         <section class="guide">
           <p>${icon('sun')}${t.brightness}</p><p>${icon('tap')}${t.keep}</p><p>${icon('lock')}${t.sleep}</p>
         </section>
+        <p id="clockHint" role="status" hidden></p>
         <p id="warning" role="status" hidden></p>
         <button class="primary" id="start">${icon('play')}<span>${t.start}</span></button>
       </div>

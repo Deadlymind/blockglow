@@ -130,7 +130,16 @@ export async function repairs(browser,url) {
     const sizes=els.map(n=>2*parseFloat(getComputedStyle(n).fontSize));
     els.forEach((n,i)=>n.style.fontSize=sizes[i]+'px');
   });
-  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  const fit=await p.evaluate(async()=>{
+    await document.fonts.ready;
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    const actual=document.documentElement.scrollWidth;
+    const offenders=[...document.querySelectorAll('body *')]
+      .filter(n=>n.getBoundingClientRect().right>innerWidth+1 || (n.clientWidth && n.scrollWidth>n.clientWidth+3))
+      .slice(0,15).map(n=>[n.id||n.className||n.tagName,n.clientWidth,n.scrollWidth,n.getBoundingClientRect().right,n.innerText?.slice(0,32)]);
+    return {actual,expected:innerWidth,offenders};
+  });
+  assert.ok(fit.actual<=fit.expected,JSON.stringify(fit));
   await p.evaluate(()=>Storage.prototype.setItem=()=>{throw Error('Full')});
   await press('[data-mode="draw"]');
   assert.ok(await find('#storage').isVisible());

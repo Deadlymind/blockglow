@@ -3,14 +3,18 @@ import { calibrate, tickAt } from './clock.js';
 import { fresh, resize, at, address, modes, defaults, light, pixel, canLight, invitation, canCount } from './model.js';
 import { Draft, pack, unpack } from './draft.js';
 import { lettering } from './letters.js';
-import { t } from './en.js';
+import { t,format,number,time,date,plural } from './en.js';
 import { layout } from './layout.js';
 import { icon } from './icons.js';
 import { street } from './street.js';
 
+document.title=t.brand;
+for (const node of document.querySelectorAll('meta[property="og:title"],meta[name="twitter:title"]')) node.content=t.brand;
+for (const node of document.querySelectorAll('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"],meta[property="og:image:alt"],meta[name="twitter:image:alt"]')) node.content=t.social;
 document.body.innerHTML = layout();
 const $ = q => document.querySelector(q);
 const all = q => [...document.querySelectorAll(q)];
+$('#skip').onclick=()=>$('#panel').focus();
 const press = (node,on) => node.setAttribute('aria-pressed',on);
 const view = $('#view'), grid = $('#grid'), screen = $('#screen');
 const counter = id => $('#' + id);
@@ -119,7 +123,8 @@ function draw(tick) {
     if (lit) button.style.setProperty('--lit',colour);
     button.classList.toggle('lit',lit);
     const state = plan.skip[i] ? t.excluded : lit ? t.colours[pixel(plan,i,tick)-1] : t.off;
-    const name = t.loc(...address(plan,i)) + ' · ' + state;
+    const [floor,column]=address(plan,i);
+    const name = format(t.cell,{floor,column,state});
     if (button.title !== name) {
       button.title = name;
       button.setAttribute('aria-label',name);
@@ -134,15 +139,15 @@ function magnify() {
     area.dataset.size = signature;
     area.style.gridTemplateColumns = '42px repeat('+plan.cols+',48px)';
     area.replaceChildren();
-    function number(n) {
+    function heading(n) {
       const label = document.createElement('b');
-      label.textContent=n;
+      label.textContent=n===''?'':number(n);
       area.append(label);
     }
-    number('');
-    for (let j=1;j<=plan.cols;j++) number(j);
+    heading('');
+    for (let j=1;j<=plan.cols;j++) heading(j);
     for (const i of cells.keys()) {
-      if (i%plan.cols===0) number(address(plan,i)[0]);
+      if (i%plan.cols===0) heading(address(plan,i)[0]);
       const button = document.createElement('button');
       button.dataset.cell=i;
       button.onclick = () => {
@@ -156,7 +161,7 @@ function magnify() {
   for (const button of area.querySelectorAll('button')) {
     const cell = cells[+button.dataset.cell];
     button.setAttribute('aria-label',cell.title);
-    button.textContent = cell.classList.contains('out') ? '×' : cell.classList.contains('selected') ? '✓' : '';
+    button.textContent = cell.classList.contains('out') ? t.outMark : cell.classList.contains('selected') ? t.seatMark : '';
     button.style.background = cell.classList.contains('lit') ? cell.style.getPropertyValue('--lit') : '#2d1a25';
     button.classList.toggle('pale',cell.classList.contains('lit'));
   }
@@ -198,7 +203,8 @@ function refresh() {
   const count = plan.skip.reduce((n,v) => n+v,0);
   press($('#omit'),excluding);
   $('#omit span').textContent = excluding ? t.done : t.omit;
-  $('#omit b').textContent = count || '';
+  $('#omit b').textContent = count ? number(count) : '';
+  $('#omit b').ariaLabel = count ? plural(t.omitted,count) : '';
   $('#restore').hidden = !count;
   $('#maskHint').hidden = !excluding;
   for (const button of all('[data-mode]')) {
@@ -211,7 +217,7 @@ function refresh() {
   if (plan.mode==='text' && $('#message').value!==plan.sign.message) $('#message').value=plan.sign.message;
   if (plan.mode==='film') {
     const n=plan.frame||0, length=plan.frames.length;
-    $('#position').textContent=t.frame(n+1,length);
+    $('#position').textContent=format(t.frame,{index:n+1,total:length});
     $('#previous').disabled=n===0 || watching;
     $('#next').disabled=n===length-1 || watching;
     $('#duplicate').disabled=length===5 || watching;
@@ -225,12 +231,13 @@ function refresh() {
   const [floor,col] = selected < 0 ? ['',''] : address(plan,selected);
   setNumber('floor',floor,plan.rows);
   setNumber('column',col,plan.cols);
-  $('#picked').textContent = selected < 0 ? t.pick : t.loc(floor,col);
+  $('#picked').textContent = selected < 0 ? t.pick : format(t.loc,{floor,column:col});
   const out = selected >= 0 && plan.skip[selected];
   const dark = selected >= 0 && !canLight(plan,selected);
   $('#start').disabled = selected < 0 || !!out || busy;
   $('#start span').textContent = busy && selected >= 0 ? t.wait : t.start;
-  hint('#warning',[out ? t.noJoin : dark ? t.dark : '',!busy && !sync ? t.uncertain : ''].filter(Boolean).join(' '));
+  hint('#warning',out ? t.noJoin : dark ? t.dark : '');
+  hint('#clockHint',!busy && !sync ? t.uncertain : '');
   updateGrid();
 }
 
@@ -419,10 +426,7 @@ function localDate(ms) {
   return new Date(ms-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
 function timeText() {
-  const date=new Intl.DateTimeFormat(document.documentElement.lang,{
-    year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
-  }).format(plan.when);
-  return t.scheduled(date);
+  return format(t.scheduled,{date:date(plan.when)});
 }
 function refreshTime() {
   const timed=plan.mode==='count';
@@ -516,7 +520,7 @@ $('#save').onclick = () => {
   const blob = new Blob([JSON.stringify({blockglow:1,...pack(plan)})],{type:'application/json'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
-  a.download='BlockGlow.blockglow';
+  a.download=t.fileName;
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 };
@@ -578,14 +582,14 @@ function makeSheet() {
   seats.replaceChildren();
   function cell(label,header=false) {
     const node=document.createElement(header?'b':'span');
-    node.textContent=label;
+    node.textContent=typeof label==='number'?number(label):label;
     seats.append(node);
   }
   cell('',true);
   for (let j=1;j<=plan.cols;j++) cell(j,true);
   for (let floor=plan.rows;floor>=1;floor--) {
     cell(floor,true);
-    for (let j=1;j<=plan.cols;j++) cell(plan.skip[at(plan,floor,j)]?'×':'');
+    for (let j=1;j<=plan.cols;j++) cell(plan.skip[at(plan,floor,j)]?t.outMark:'');
   }
 }
 window.addEventListener('beforeprint',makeSheet);
@@ -667,11 +671,10 @@ window.addEventListener('popstate',e => {
 
 function clockLabel() {
   const now = sync ? sync.now() : Date.now();
-  const time = new Date(now).toTimeString().slice(0,8);
   lastSecond = Math.floor(now / 1000);
   if (plan.when && plan.mode==='count' && now>=plan.when) refreshTime();
   $('#clock').disabled = busy;
-  $('#clock').innerHTML = icon('clock') + (busy ? t.syncing : sync ? t.synced + ' · ' + time : t.unsynced);
+  $('#clock').innerHTML = icon('clock') + (busy ? t.syncing : sync ? format(t.synced,{time:time(now)}) : t.unsynced);
 }
 let checkId=0, clockGap=Date.now()-performance.now();
 async function check(force=false) {
