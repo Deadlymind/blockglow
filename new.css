@@ -191,7 +191,7 @@
   nav{order:2;width:100%}
   nav button{flex:1 0 min(100%,7em);padding-inline:6px}
   #panel{display:flex;flex-direction:column;gap:20px}
-  #editor,#guest{display:flex;flex-direction:column;gap:20px;padding:0}
+  #editor,#guest{display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:0}
   .brushes,.guidance{width:100%}
   .settings{display:contents}
   .brushes{order:-1}

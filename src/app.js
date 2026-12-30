@@ -3,7 +3,7 @@ import { calibrate, tickAt } from './clock.js';
 import { fresh, resize, at, address, modes, defaults, light, pixel, canLight, invitation, canCount } from './model.js';
 import { Draft, pack, unpack } from './draft.js';
 import { lettering } from './letters.js';
-import { t,format,number,time,date,plural,pseudo,locale,title } from './words.js';
+import { t,format,number,localClock,date,plural,pseudo,locale,title } from './words.js';
 import { layout } from './layout.js';
 import { icon } from './icons.js';
 import { street as classicStreet } from './street.js';
@@ -455,8 +455,9 @@ function refreshTime() {
   const input=$('#when');
   if (document.activeElement!==input && !input.dataset.invalid) input.value=plan.when?localDate(plan.when):'';
   const past=plan.when && timed && tick()>=plan.when/500;
-  hint('#eventHint',input.dataset.invalid?t.badTime:past?t.past:plan.when?timeText():'');
-  hint('#timeHint',plan.when?timeText():'');
+  const label=plan.when?timeText():'';
+  hint('#eventHint',input.dataset.invalid?t.badTime:past?t.past:label);
+  hint('#timeHint',label);
 }
 $('#schedule').onclick=()=>{settingTime=true;refreshTime();$('#when').focus();};
 function setTime(ms) {
@@ -686,13 +687,17 @@ window.addEventListener('popstate',e => {
   if (typeof e.state?.guest === 'boolean' && guest !== e.state.guest && !current) panel(e.state.guest,false);
 });
 
+let lastZone;
 function clockLabel() {
   const now = sync ? sync.now() : Date.now();
+  const clock = localClock();
+  const zone = clock.resolvedOptions().timeZone;
   lastSecond = Math.floor(now / 1000);
-  if (plan.when && plan.mode==='count' && now>=plan.when) refreshTime();
+  if (plan.when && (zone!==lastZone || (plan.mode==='count' && now>=plan.when))) refreshTime();
+  lastZone = zone;
   $('#clock').disabled = busy;
   $('#clock').innerHTML = icon('clock');
-  $('#clock').append(busy ? t.syncing : sync ? format(t.synced,{time:time(now)}) : t.unsynced);
+  $('#clock').append(busy ? t.syncing : sync ? format(t.synced,{time:clock.format(now)}) : t.unsynced);
 }
 let checkId=0, clockGap=Date.now()-performance.now();
 async function check(force=false) {

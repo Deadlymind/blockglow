@@ -8,13 +8,12 @@ export const locale=pack?.lang ?? 'en';
 export const title=locale==='en'?t.brand:t.brand+' · '+t.tagline;
 const numbers = new Intl.NumberFormat(locale,{useGrouping:false});
 const plurals = new Intl.PluralRules(locale);
-const clock = new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
-const dates = new Intl.DateTimeFormat(locale,{
+// A formatter retains the device zone at construction, even after travel.
+export const localClock = () => new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+export const date = ms=>new Intl.DateTimeFormat(locale,{
   year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
-});
+}).format(ms);
 export const number = n=>numbers.format(n);
-export const time = ms=>clock.format(ms);
-export const date = ms=>dates.format(ms);
 export function format(template,values) {
   return template.replace(/\{(\w+)\}/g,(_,slot)=>{
     const value=values[slot];

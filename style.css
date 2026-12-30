@@ -207,7 +207,7 @@ header>span{display:block}
 #reset{margin-inline-start:auto}
 .counter,.patterns button{border-color:#927e78}
 .counter{height:auto;min-height:50px}
-.counter input{min-height:44px}
+.counter input{min-width:44px;min-height:44px}
 .counter button{height:auto;align-self:stretch}
 .two{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.7rem),1fr))}
 .patterns{grid-template-columns:repeat(auto-fit,minmax(min(100%,4.7em),1fr));font-size:14px}
@@ -284,6 +284,8 @@ noscript p{text-align:center;padding:14px;color:#9a1825}
 #clock svg{flex-shrink:1}
 #view.foot-outside .view-foot{flex-wrap:wrap}
 #when{max-width:100%}
+/* Keep the native picker and let its time wrap beneath the date at large text sizes. */
+#when::-webkit-datetime-edit,#when::-webkit-datetime-edit-fields-wrapper{display:block;white-space:normal;text-wrap:balance}
 #sign,#film,#sheet h3{margin-top:14px}
 #when,#message{display:block;width:100%;min-height:50px;background:white;border:1.5px solid #927e78;padding:8px;border-radius:12px}
 #editor,#editor>*,#event,#sign{min-width:0}

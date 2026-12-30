@@ -1,5 +1,5 @@
 const prefix='blockglow-';
-const cacheName=prefix+'v9';
+const cacheName=prefix+'v10';
 const files=[
   '/icon.svg','/app.webmanifest','/icon-180.png','/icon-192.png','/icon-512.png',
   '/still.webp','/model.webp','/tower.svg','/style.css','/new.css',

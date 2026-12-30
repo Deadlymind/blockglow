@@ -3,6 +3,74 @@ import {encode,resize,fresh,decode} from '../src/model.js';
 import {serve} from '../tools/serve.mjs';
 import { once } from 'node:events';
 
+async function localTimeAndSizing(browser,url,look) {
+  const p=await browser.newPage({viewport:{width:390,height:844},locale:'en-US'});
+  p.setDefaultTimeout(8000);
+  const cdp=await p.context().newCDPSession(p);
+  const zone=timezoneId=>cdp.send('Emulation.setTimezoneOverride',{timezoneId});
+  const when=p.locator('#when');
+  const checkClock=()=>p.waitForFunction(()=>{
+    const reading=document.querySelector('#clock').textContent.match(/(\d\d):(\d\d):(\d\d)/);
+    if (!reading) return false;
+    const now=new Date();
+    const diff=Math.abs((now.getHours()-reading[1])*3600+(now.getMinutes()-reading[2])*60+now.getSeconds()-reading[3]);
+    return Math.min(diff,86400-diff)<5;
+  });
+  const checkLabels=async instant=>{
+    const expected=await p.evaluate(ms=>'Local time '+new Intl.DateTimeFormat('en',{
+      year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
+    }).format(ms),instant);
+    await p.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
+    for (const id of ['eventHint','timeHint','sheetTime'])
+      assert.equal(await p.locator('#'+id).textContent(),expected,look+' '+id);
+  };
+  try {
+    await zone('Europe/Paris');
+    await p.goto(url+'?look='+look+'&lang=en');
+    await p.locator('#clock:enabled').waitFor();
+    await zone('Asia/Tokyo');
+    await p.locator('#schedule').click();
+    await p.locator('#midnight').click();
+    assert.match(await when.inputValue(),/T00:00$/);
+    const instant=await when.evaluate(el=>Date.parse(el.value));
+    await checkLabels(instant);
+    await checkClock();
+    await zone('Europe/Paris');
+    await p.waitForFunction(ms=>Date.parse(document.querySelector('#when').value)===ms,instant);
+    await checkClock();
+    await checkLabels(instant);
+
+    for (const lang of ['ar','en','de']) for (const width of [320,390]) {
+      await p.setViewportSize({width,height:width===320?568:844});
+      await p.goto(url+'?look='+look+'&lang='+lang);
+      await p.locator('#grid button').first().waitFor();
+      const sizes=await p.evaluate(async()=>{
+        for (const el of document.querySelectorAll('#rows,#cols')) {
+          el.value=24;
+          el.dispatchEvent(new Event('change'));
+        }
+        document.querySelector('[data-mode=count]').click();
+        await document.fonts.ready;
+        const targets=[...document.querySelectorAll('#editor .counter>*')].map(el=>{
+          const box=el.getBoundingClientRect();
+          return [el.id||el.dataset.step,box.width,box.height];
+        });
+        const all=[...document.querySelectorAll('*')];
+        const doubled=all.map(el=>2*parseFloat(getComputedStyle(el).fontSize));
+        all.forEach((el,i)=>el.style.fontSize=doubled[i]+'px');
+        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+        const {left,right,height}=document.querySelector('#when').getBoundingClientRect();
+        return {targets,left,right,height,page:document.documentElement.scrollWidth};
+      });
+      const details=JSON.stringify({look,lang,width,...sizes});
+      assert.equal(sizes.targets.length,6,details);
+      assert.ok(sizes.targets.every(([,w,h])=>w>=44 && h>=44),details);
+      assert.ok(sizes.page<=width && sizes.left>=0 && sizes.right<=width && sizes.height>=44,details);
+    }
+  } finally {await p.close()}
+  console.log(look,'time zone changes, print, counter targets and enlarged countdown passed');
+}
+
 export async function repairs(browser,url) {
   const small={viewport:{width:320,height:568}};
   const plain=await browser.newPage({...small,javaScriptEnabled:false});
@@ -161,4 +229,5 @@ export async function repairs(browser,url) {
   assert.match(await off.locator('h1').textContent(),/404/);
   await off.close();
   console.log('Regression checks for 19 findings and legacy draft migration passed');
+  for(const look of ['classic','new']) await localTimeAndSizing(browser,url,look);
 }
