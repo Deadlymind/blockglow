@@ -1,5 +1,5 @@
 const prefix='blockglow-';
-const cacheName=prefix+'v10';
+const cacheName=prefix+'v11';
 const files=[
   '/icon.svg','/app.webmanifest','/icon-180.png','/icon-192.png','/icon-512.png',
   '/still.webp','/model.webp','/tower.svg','/style.css','/new.css',
@@ -52,6 +52,10 @@ async function navigate(request,url,cache) {
   const key=(found?'/':'/404.html')+(modern?'?look=new':'');
   const page=await cache.match(key,{ignoreVary:true});
   if(!page?.ok)throw Error('Missing offline page '+key+' in '+cacheName);
+  if(found && ['classic','new','new-kept'].includes(requested)){
+    // A restart can arrive before the page tells us which design opened.
+    await cache.put(preference,new Response(modern?'new':'classic')).catch(()=>{});
+  }
   // Give the navigation its own response. The cached URL can be different
   // (for example /?look=new for a return to /?from=card). Cache Storage
   // provides decoded bytes, not the original compressed wire representation.

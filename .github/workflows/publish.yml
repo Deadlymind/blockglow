@@ -38,6 +38,7 @@ jobs:
         timeout-minutes: 6
         run: |
           node tools/pages.mjs --check
+          node test/immediate.mjs
           node test/startup.mjs
           node test/browsers.mjs
           node test/upgrade.mjs
