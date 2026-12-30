@@ -4,6 +4,7 @@ import { chromium, firefox, webkit } from 'playwright';
 import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
 import { serve } from '../tools/serve.mjs';
+import { repairs } from './repairs.mjs';
 import { prove } from './proof.mjs';
 import { at, address, fresh, encode, decode, pixel, resize } from '../src/model.js';
 
@@ -100,6 +101,7 @@ try {
   await prove(pair.map(p => ({ go:url => p.goto(url), run: code => p.evaluate(code) })));
   await Promise.all(pair.map(p => p.close()));
   for (const browser of browsers) await check(browser);
+  await repairs(browsers[0],url);
 } finally {
   await Promise.all(browsers.map(b => b.close()));
   server.close();

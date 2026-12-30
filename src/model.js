@@ -85,6 +85,18 @@ export function light(plan, i, tick) {
   return '#' + channel(1) + channel(3) + channel(5);
 }
 
+export function canLight(plan,i) {
+  if (plan.skip[i]) return false;
+  if (plan.mode === 'draw') return !!plan.paint[i];
+  if (plan.mode === 'heart') return !!pixel(plan,i,0);
+  // Snow reaches every floor. Spark offsets cycle across countdown finales.
+  return true;
+}
+
+export function invitation(plan) {
+  return encode({...plan,paint:plan.paint.map((ink,i) => plan.skip[i] ? 0 : ink)});
+}
+
 // Share only the chosen pattern. Each drawing uses three bits per window,
 // plus one for the optional absence mask. Dimensions are checked before allocation.
 export function encode(plan) {
@@ -120,4 +132,3 @@ export function decode(str) {
     return plan;
   } catch { return null; }
 }
-

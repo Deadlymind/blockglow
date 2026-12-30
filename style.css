@@ -190,3 +190,86 @@ dialog .two{margin-top:24px}
   footer :is(a,button){font-size:13px}
 }
 
+
+/* Keep the controls usable with large type and short viewports. */
+body{overflow-wrap:anywhere}
+header,nav,footer,.line,.swatches{flex-wrap:wrap}
+h1{max-width:100%}
+#view{align-self:start;height:clamp(630px,81svh,1000px)}
+#panel{min-width:0}
+#view,#grid{direction:ltr}
+header>span{display:block}
+#help{white-space:normal;border-color:#907a72}
+#help,#reset,footer :is(a,button),#omit,#restore,#clear,#clock,nav button,dialog .line button,
+#play,.swatches button,.counter button,.line button{min-height:44px;min-width:44px}
+#play,#reset{width:auto}
+#play{width:44px;height:44px}
+#reset{margin-inline-start:auto}
+.counter,.patterns button{border-color:#927e78}
+.counter{height:auto;min-height:50px}
+.counter input{min-height:44px}
+.counter button{height:auto;align-self:stretch}
+.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.7rem),1fr))}
+.patterns{grid-template-columns:repeat(auto-fit,minmax(min(100%,4.7em),1fr));font-size:14px}
+.patterns button{padding:6px 2px;line-height:1.12}
+.swatches{gap:7px;justify-content:flex-start}
+.swatches button{flex-basis:clamp(44px,10%,50px);outline-offset:2px}
+.swatches button:last-child{border-color:#927e78}
+nav button{flex:1 0 min(100%,7.1em);padding:6px}
+nav{margin-bottom:8px}
+.tools,.files{color:#9a1825}
+.tools{margin-bottom:10px}
+.files{margin-top:8px}
+#storage,#shareError,#fileError,#invalidSize{color:#9a1825;font-weight:650}
+#separate,#storage{background:#ffe4db;padding:10px 14px;border-radius:12px;margin-block:10px}
+#zoomHint{margin:10px 0}
+#large{width:min(95vw,860px)}
+#magnified{display:grid;overflow:auto;max-height:55svh;overscroll-behavior:contain;gap:2px;scroll-padding:48px}
+#magnified b{position:sticky;top:0;display:grid;place-items:center;min-height:40px;background:var(--paper)}
+#magnified b:not(:first-child):has(+button){left:0}
+#magnified button{border-radius:8px;height:48px;color:white}
+#magnified button:focus-visible{outline-offset:-3px}
+#magnified .pale{color:var(--carbon)}
+dialog .line h2{flex:1;min-width:0}
+dialog .line{flex-wrap:nowrap}
+.missing main{grid-template-columns:minmax(0,1fr)}
+#view .still{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+noscript p{text-align:center;padding:14px;color:#9a1825}
+@media(max-width:1000px){
+  header{gap:4px 9px;padding:9px 0}
+  header>span{order:4;flex-basis:100%;padding:0;border:0;font-size:15px}
+}
+@media(max-width:800px){
+  #view{height:clamp(342px,103vw,528px)}
+  #play{min-height:44px}
+  .view-foot{bottom:-1px}
+}
+@media(max-width:375px){
+  #help{padding:0 7px}
+  .patterns{font-size:13px}
+}
+@media(min-width:801px) and (max-height:560px){
+  header{min-height:56px;gap:8px;flex-wrap:wrap;padding:4px 0}
+  header>span{flex-basis:auto;order:0}
+  #view{min-height:0;height:calc(100svh - 66px);position:sticky;top:6px}
+  .view-head{top:5px}
+  .view-foot{bottom:-3px;font-size:13px}
+  #panel{padding-top:0}
+  #invite[open]{width:min(92vw,760px);display:grid;grid-template-columns:30% 1fr;gap:8px 22px;align-items:center;padding:16px 22px}
+  #invite .line{grid-column:1/-1}
+  #invite #qr{grid-area:2/1/6/2;margin:0;max-width:54svh}
+  #invite :is(p,input){margin:0}
+  #invite #local{grid-column:1/-1}
+}
+
+
+#view{overflow:visible;margin-top:var(--head,0);margin-bottom:var(--foot,0)}
+#view canvas,#view .still{border-radius:inherit}
+#view.head-outside .view-head,#view.foot-outside .view-foot{color:var(--carbon)}
+#view.head-outside .view-head{top:auto;bottom:100%}
+#view.foot-outside .view-foot{bottom:auto;top:100%}
+@media(max-width:360px){
+  #help span{display:none}
+  #help svg{width:20px}
+}
+

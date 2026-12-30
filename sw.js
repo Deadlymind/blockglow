@@ -1,11 +1,11 @@
-const cacheName = 'blockglow-v1';
+const cacheName = 'blockglow-v2';
 const files = [
-  './','./index.html','./404.html','./icon.svg','./style.css','./fonts/atkinson-next-latin.woff2',
+  './','./index.html','./404.html','./icon.svg','./still.webp','./style.css','./fonts/atkinson-next-latin.woff2',
   './src/app.js','./src/clock.js','./src/model.js','./src/en.js','./src/layout.js','./src/icons.js',
-  './src/street.js','./vendor/qrcode.mjs'
+  './src/street.js','./src/draft.js','./vendor/qrcode.mjs'
 ];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files.map(url => new Request(url,{credentials:'omit',cache:'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
@@ -16,5 +16,17 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  event.respondWith(caches.open(cacheName).then(async cache => await cache.match(req) || fetch(req)));
+  event.respondWith((async () => {
+    const cache = await caches.open(cacheName);
+    if (req.mode === 'navigate') {
+      const path = new URL(req.url).pathname;
+      if (path === '/' || path === '/index.html') return await cache.match('./') || fetch(req);
+      try { return await fetch(req); }
+      catch {
+        const missing = await cache.match('./404.html');
+        return new Response(missing.body,{status:404,headers:missing.headers});
+      }
+    }
+    return await cache.match(req) || fetch(req);
+  })());
 });

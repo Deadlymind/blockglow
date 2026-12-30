@@ -1,6 +1,7 @@
 import { qrcode } from '../vendor/qrcode.mjs';
 import { calibrate, tickAt } from './clock.js';
-import { fresh, resize, at, address, modes, defaults, light, pixel, encode, decode, canCount } from './model.js';
+import { fresh, resize, at, address, modes, defaults, light, pixel, canLight, invitation, canCount } from './model.js';
+import { Draft, pack, unpack } from './draft.js';
 import { t } from './en.js';
 import { layout } from './layout.js';
 import { icon } from './icons.js';
@@ -19,44 +20,52 @@ let active = false, lock, lastTick, lastSecond, messageTimer;
 let stroke = null;
 const tick = () => tickAt(sync ? sync.now() : Date.now());
 const preview = () => hold ? frozen : tick();
-const draftKey = 'blockglow-draft-1';
-const seatKey = () => 'window-' + encode(plan);
-
-function load() {
+const draft = new Draft();
+let loadedHash;
+const pageState = () => ({guest, hash:location.hash});
+function status() {
+  hint('#storage',draft.error ? t.unsaved : '');
+  $('#separate').hidden = !(draft.hash || draft.conflict);
+  $('#separate p').textContent = draft.hash ? t.isolated : t.conflict;
+  $('#undo').disabled = !draft.undo.length;
+}
+function clearMessages() {
+  clearTimeout(messageTimer);
+  for (const target of ['#notice','#shareError','#fileError']) hint(target,'');
+}
+function load(localOnly=false) {
   stop();
   for (const modal of all('dialog[open]')) modal.close();
-  const hash = location.hash.slice(1);
-  const shared = decode(hash);
-  let draft;
-  if (!hash) {
-    try {
-      const [show, drawing] = JSON.parse(localStorage.getItem(draftKey));
-      draft = decode(show);
-      const art = decode(drawing);
-      if (draft && art && art.rows === draft.rows && art.cols === draft.cols) draft.paint = art.paint;
-    } catch {}
-  }
-  plan = shared || draft || fresh();
-  sample = !draft && !shared;
-  guest = !!shared;
-  selected = -1;
-  try {
-    const saved = sessionStorage.getItem(seatKey());
-    if (saved != null && plan.skip[+saved] === 0) selected = +saved;
-  } catch {}
+  clearMessages();
+  loadedHash = location.hash;
+  const data = draft.load(loadedHash.slice(1),localOnly);
+  ({plan,selected,guest,sample}=data);
   excluding = false;
   signature = '';
-  cursor = selected < 0 ? 0 : selected;
+  cursor = Math.max(0,selected);
+  for (const input of all('.counter input')) delete input.dataset.edit;
+  $('#invalidSize').hidden = true;
+  history.replaceState(pageState(),'');
   refresh();
-  if (hash && !shared) notice(t.invalid, 6500);
+  if (data.invalid) notice(t.invalid, 6500);
 }
-
-function save() {
-  if (location.hash) history.replaceState(null,'',location.pathname);
-  sample = false;
-  try {
-    localStorage.setItem(draftKey,JSON.stringify([encode(plan),encode({...plan,mode:'draw'})]));
-  } catch {}
+function save(edit=true,remember=true) {
+  clearMessages();
+  if (edit) sample = false;
+  draft.save(plan,selected,guest,sample,edit,edit && remember);
+  status();
+}
+window.addEventListener('storage',() => {
+  draft.changedElsewhere();
+  status();
+});
+function panel(join,push=true) {
+  const changed = guest !== join;
+  guest = join;
+  excluding = false;
+  if (changed && push) history.pushState(pageState(),'');
+  save(false);
+  refresh();
 }
 
 function notice(text, ms = 3500) {
@@ -86,6 +95,16 @@ function wall() {
   street(view,plan);
 }
 new ResizeObserver(() => street(view,plan)).observe(view);
+const captions = new ResizeObserver(() => {
+  for (const edge of ['head','foot']) {
+    const line = $('.view-'+edge);
+    const extra = line.offsetHeight>Math.max(45,view.clientHeight*(edge==='foot'?.128:.19));
+    view.classList.toggle(edge+'-outside',extra);
+    view.style.setProperty('--'+edge,extra ? line.offsetHeight+'px' : '0px');
+  }
+});
+captions.observe($('.view-foot'));
+captions.observe($('.view-head'));
 
 function draw(tick) {
   lastTick = tick;
@@ -102,6 +121,41 @@ function draw(tick) {
     }
   }
 }
+function magnify() {
+  if (!$('#large').open) return;
+  const area = $('#magnified');
+  $('#zoomHint').textContent = excluding ? t.pickMode : !guest && plan.mode === 'draw' ? t.largeDraw : t.countHint;
+  if (area.dataset.size !== signature) {
+    area.dataset.size = signature;
+    area.style.gridTemplateColumns = '42px repeat('+plan.cols+',48px)';
+    area.replaceChildren();
+    function number(n) {
+      const label = document.createElement('b');
+      label.textContent=n;
+      area.append(label);
+    }
+    number('');
+    for (let j=1;j<=plan.cols;j++) number(j);
+    for (const i of cells.keys()) {
+      if (i%plan.cols===0) number(address(plan,i)[0]);
+      const button = document.createElement('button');
+      button.dataset.cell=i;
+      button.onclick = () => {
+        if (grid.classList.contains('paint')) mark(i,brush(i));
+        else if (!plan.skip[i]) { choose(i); $('#large').close(); }
+        else $('#zoomHint').textContent=t.noJoin;
+      };
+      area.append(button);
+    }
+  }
+  for (const button of area.querySelectorAll('button')) {
+    const cell = cells[+button.dataset.cell];
+    button.setAttribute('aria-label',cell.title);
+    button.textContent = cell.classList.contains('out') ? '×' : cell.classList.contains('selected') ? '✓' : '';
+    button.style.background = cell.classList.contains('lit') ? cell.style.getPropertyValue('--lit') : '#2d1a25';
+    button.classList.toggle('pale',cell.classList.contains('lit'));
+  }
+}
 function updateGrid() {
   wall();
   const painting = !guest && (excluding || plan.mode === 'draw');
@@ -113,16 +167,20 @@ function updateGrid() {
     press(button,excluding ? !!plan.skip[i] : guest ? selected === i : painting && !!plan.paint[i]);
   }
   draw(preview());
+  magnify();
 }
 
 function setNumber(id,value,max) {
   const input = counter(id);
   if (max) input.max = max;
+  if (input.dataset.edit) return;
   input.value = value;
+  input.removeAttribute('aria-invalid');
   input.previousElementSibling.disabled = value === 1;
   input.nextElementSibling.disabled = value === +input.max;
 }
 function refresh() {
+  status();
   press($('#design'),!guest);
   press($('#join'),guest);
   $('#sample').hidden = !sample;
@@ -151,7 +209,7 @@ function refresh() {
   setNumber('column',col,plan.cols);
   $('#picked').textContent = selected < 0 ? t.pick : t.loc(floor,col);
   const out = selected >= 0 && plan.skip[selected];
-  const dark = selected >= 0 && !Array.from({length:30},(_,i) => pixel(plan,selected,i)).some(Boolean);
+  const dark = selected >= 0 && !canLight(plan,selected);
   $('#start').disabled = selected < 0 || !!out || busy;
   $('#start span').textContent = busy && selected >= 0 ? t.wait : t.start;
   hint('#warning',[out ? t.noJoin : dark ? t.dark : '',!busy && !sync ? t.uncertain : ''].filter(Boolean).join(' '));
@@ -161,13 +219,11 @@ function refresh() {
 function choose(i) {
   if (plan.skip[i]) return notice(t.noJoin);
   cursor = selected = i;
-  guest = true;
-  excluding = false;
-  try { sessionStorage.setItem(seatKey(),i); } catch {}
-  refresh();
+  panel(true);
 }
 function change() {
-  save();
+  save(true,!stroke?.recorded);
+  if (stroke) stroke.recorded=true;
   refresh();
 }
 function selectionChanged(input) {
@@ -189,11 +245,14 @@ function selectionChanged(input) {
   } else choose(i);
 }
 function sizeChanged(input) {
-  if (!input.validity.valid) {
-    input.reportValidity();
-    refresh();
-    return;
+  const fields=[$('#rows'),$('#cols')];
+  for (const f of fields) {
+    f.setAttribute('aria-invalid',!f.validity.valid);
+    if (!f.validity.valid) f.dataset.edit='1';
+    else delete f.dataset.edit;
   }
+  $('#invalidSize').hidden = fields.every(f => f.validity.valid);
+  if (!$('#invalidSize').hidden) return;
   const rows = +$('#rows').value, cols = +$('#cols').value;
   if (plan.rows === rows && plan.cols === cols) return;
   const seat = address(plan, selected);
@@ -206,8 +265,15 @@ for (const input of all('.counter input')) {
   const pick = input.id === 'floor' || input.id === 'column';
   const apply = () => pick ? selectionChanged(input) : sizeChanged(input);
   input.addEventListener(pick ? 'input' : 'change',apply);
+  if (!pick) {
+    input.setAttribute('aria-describedby','invalidSize');
+    input.addEventListener('input',() => {
+      input.dataset.edit='1';
+      for (const button of input.parentElement.querySelectorAll('button')) button.disabled=false;
+    });
+  }
   input.addEventListener('blur',() => {
-    if (!input.validity.valid && !pick) refresh();
+    if (!pick && input.dataset.edit) apply();
     else if (pick && input.value && !input.validity.valid) input.reportValidity();
   });
   input.addEventListener('keydown',e => { if (e.key === 'Enter') input.blur(); });
@@ -277,8 +343,8 @@ grid.onclick = event => {
   else if (event.detail === 0) mark(i,brush(i));
 };
 
-$('#join').onclick = () => { guest = true; excluding = false; refresh(); };
-$('#design').onclick = () => { guest = false; refresh(); };
+$('#join').onclick = () => panel(true);
+$('#design').onclick = () => panel(false);
 $('#omit').onclick = () => { excluding = !excluding; refresh(); };
 $('#restore').onclick = () => { plan.skip.fill(0); excluding = false; change(); };
 $('#clear').onclick = () => { plan.paint.fill(0); excluding = false; change(); };
@@ -300,26 +366,85 @@ $('#play').onclick = () => {
 };
 calm.onchange = () => { if (calm.matches && !hold) $('#play').click(); };
 
-function open(id) { $(id).showModal(); }
+function open(id) {
+  history.pushState({...pageState(),modal:id},'');
+  $(id).showModal();
+}
+for (const modal of all('dialog')) modal.addEventListener('close',() => {
+  if (history.state?.modal === '#'+modal.id) history.back();
+});
+$('#zoom').onclick = () => {
+  open('#large');
+  magnify();
+  $('#magnified').querySelectorAll('button')[cursor]?.scrollIntoView({block:'nearest',inline:'nearest'});
+};
 for (const b of all('.exit')) b.onclick = () => b.closest('dialog').close();
 $('#help').onclick = () => open('#about');
 $('#privacy').onclick = () => open('#policy');
 $('#reset').onclick = () => open('#confirm');
+function replace(data,remember=true) {
+  ({plan,selected}=data);
+  guest=false;
+  excluding=false;
+  cursor=Math.max(0,selected);
+  for (const input of all('.counter input')) delete input.dataset.edit;
+  $('#invalidSize').hidden=true;
+  save(true,remember);
+  refresh();
+}
 $('#replace').onclick = () => {
-  try {
-    localStorage.removeItem(draftKey);
-    sessionStorage.removeItem(seatKey());
-    sessionStorage.removeItem('window-' + encode(fresh()));
-  } catch {}
-  history.replaceState(null,'',location.pathname);
-  load();
+  $('#confirm').close();
+  replace({plan:fresh(),selected:-1});
 };
+$('#undo').onclick = () => {
+  const prior=unpack(draft.undo.pop());
+  if (prior) replace(prior,false);
+};
+function home() {
+  history.replaceState(pageState(),'',location.pathname+location.search);
+  loadedHash='';
+}
+$('#myDraft').onclick = () => { home(); load(true); save(false); };
+$('#promote').onclick = () => {
+  draft.promote();
+  home();
+  save(true,false);
+};
+$('#save').onclick = () => {
+  const blob = new Blob([JSON.stringify({blockglow:1,...pack(plan)})],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='BlockGlow.blockglow';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+$('#openFile').onclick = () => $('#file').click();
+async function readFile(file) {
+  const previous=draft.record;
+  let data;
+  try {
+    if (file.size<100000) {
+      const value=JSON.parse(await file.text());
+      if (value?.blockglow===1) data=unpack(value);
+    }
+  } catch {}
+  if (previous !== draft.record) return;
+  if (data) replace(data);
+  else fail('#fileError',t.badFile);
+}
+$('#file').onchange = e => {
+  if (e.target.files.length) readFile(e.target.files[0]);
+  e.target.value='';
+};
+function fail(selector,text) {
+  hint(selector,text);
+  $(selector).focus();
+  $(selector).scrollIntoView({block:'center'});
+}
 $('#share').onclick = () => {
-  if (plan.mode === 'draw' && !plan.paint.some((v,i) => v && !plan.skip[i])) {
-    notice(t.none);
-    return;
-  }
-  const link = location.origin + location.pathname + '#' + encode(plan);
+  if (!$('#invalidSize').hidden) return fail('#shareError',t.number);
+  if (!plan.paint.some((_,i) => canLight(plan,i))) return fail('#shareError',t.none);
+  const link = location.origin + location.pathname + '#' + invitation(plan);
   const qr = qrcode(0,'M');
   qr.addData(link);
   qr.make();
@@ -352,7 +477,9 @@ async function wake() {
 }
 $('#start').onclick = () => {
   if (selected < 0 || plan.skip[selected] || busy) return;
+  if (active) return;
   active = true;
+  delete screen.dataset.colour;
   screen.style.backgroundColor = light(plan,selected,tick());
   screen.hidden = false;
   screen.focus({preventScroll:true});
@@ -364,11 +491,16 @@ function stop() {
   if (!active) return;
   active = false;
   screen.hidden = true;
-  if (document.fullscreenElement === screen) document.exitFullscreen().catch(() => {});
+  if (document.fullscreenElement === screen) document.exitFullscreen().catch(() => {}).finally(focusStart);
   lock?.release().catch(() => {});
   lock = null;
   document.body.classList.remove('showing');
-  $('#start').focus({preventScroll:true});
+  focusStart();
+}
+function focusStart() {
+  requestAnimationFrame(() => {
+    if (!active && guest && !document.querySelector('dialog[open]')) $('#start').focus({preventScroll:true});
+  });
 }
 screen.onclick = stop;
 document.addEventListener('fullscreenchange',() => { if (!document.fullscreenElement) stop(); });
@@ -377,7 +509,13 @@ document.addEventListener('keydown',e => {
   if (active && e.key === 'Tab') e.preventDefault();
 });
 window.addEventListener('pagehide',stop);
-window.addEventListener('hashchange',load);
+window.addEventListener('hashchange',() => { if (loadedHash !== location.hash) load(); });
+window.addEventListener('popstate',e => {
+  if (loadedHash !== location.hash) return load();
+  const current = $('dialog[open]');
+  if (current && e.state?.modal !== '#'+current.id) current.close();
+  if (typeof e.state?.guest === 'boolean' && guest !== e.state.guest && !current) panel(e.state.guest,false);
+});
 
 function clockLabel() {
   const now = sync ? sync.now() : Date.now();
@@ -386,30 +524,47 @@ function clockLabel() {
   $('#clock').disabled = busy;
   $('#clock').innerHTML = icon('clock') + (busy ? t.syncing : sync ? t.synced + ' · ' + time : t.unsynced);
 }
-async function check() {
-  if (busy) return;
+let checkId=0, clockGap=Date.now()-performance.now();
+async function check(force=false) {
+  if (busy && !force) return;
+  const id=++checkId;
   busy = true;
   clockLabel();
   refresh();
   lastCheck = performance.now();
+  clockGap = Date.now()-lastCheck;
+  let next=null;
   try {
-    if (navigator.onLine !== false) sync = await calibrate();
-    else sync = null;
-  } catch { sync = null; }
+    if (navigator.onLine !== false) next = await calibrate();
+  } catch {}
+  if (id!==checkId) return;
+  sync=next;
   busy = false;
   clockLabel();
   refresh();
 }
-$('#clock').onclick = check;
-addEventListener('online',check);
-document.addEventListener('visibilitychange',() => {
-  if (!document.hidden) {
-    wake();
-    if (performance.now() - lastCheck > 60000) check();
-  }
-});
+$('#clock').onclick = () => check();
+addEventListener('online',() => check());
+function onResume() {
+  if (document.hidden) return;
+  wake();
+  const now=performance.now(), gap=Date.now()-now;
+  if (Math.abs(gap-clockGap)>100) {
+    // Preserve the previous correction while waiting for fresh readings.
+    if (sync) {
+      const correction=sync.now()+gap-clockGap-now;
+      sync={now:() => performance.now()+correction};
+    }
+    check(true);
+  } else if (now-lastCheck>60000) check();
+  update();
+}
+document.addEventListener('visibilitychange',onResume);
+window.addEventListener('pageshow',onResume);
 
 function update() {
+  if (document.hidden) return;
+  if (Math.abs(Date.now()-performance.now()-clockGap)>100) return onResume();
   const ms = sync ? sync.now() : Date.now();
   const current = tickAt(ms);
   if (active) {
@@ -420,7 +575,7 @@ function update() {
     }
   } else {
     if (Math.floor(ms / 1000) !== lastSecond) clockLabel();
-    if (!hold && lastTick !== current) draw(current);
+    if (!hold && plan.mode!=='draw' && !$('#large').open && lastTick !== current) draw(current);
   }
 }
 load();

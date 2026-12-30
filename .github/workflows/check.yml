@@ -33,4 +33,5 @@ jobs:
         run: |
           npm install --no-save --ignore-scripts playwright jsqr pngjs
           npx playwright install --with-deps chromium firefox webkit
+          node tools/pages.mjs --check
           node test/browsers.mjs

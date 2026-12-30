@@ -20,7 +20,7 @@ export function layout() {
   return `<header>
     <h1><img src="icon.svg" alt="">${t.brand}</h1><span>${t.tagline}</span>
     <button id="reset" aria-label="${t.reset}">${icon('reset')}<span>${t.reset}</span></button>
-    <button id="help">${icon('help')}${t.help}</button>
+    <button id="help" aria-label="${t.help}">${icon('help')}<span>${t.help}</span></button>
   </header>
   <main>
     <section id="view" aria-label="${t.street}">
@@ -39,10 +39,14 @@ export function layout() {
         <button id="design">${icon('edit')}${t.edit}</button>
         <button id="join">${icon('phone')}${t.join}</button>
       </nav>
+      <div id="storage" role="status" hidden></div>
+      <div id="separate" hidden><p></p><div class="line"><button id="myDraft">${t.returnDraft}</button><button id="promote">${t.makeDraft}</button></div></div>
+      <div class="line tools"><button id="zoom">${t.zoom}</button><button id="undo">${t.undo}</button></div>
       <div id="editor">
         <section>
           <h2>${t.building}</h2>
           <div class="two">${counter('rows', t.floors)}${counter('cols', t.cols)}</div>
+          <p id="invalidSize" role="alert" hidden>${t.number}</p>
           <div class="line exclude"><button id="omit" aria-pressed="false">${icon('mask')}<span>${t.omit}</span><b></b></button><button id="restore">${t.restore}</button></div>
           <p id="maskHint" hidden>${t.pickMode}</p>
         </section>
@@ -55,7 +59,8 @@ export function layout() {
           <h2>${t.palette}</h2>
           <div class="swatches">${colours.map((c,i) => `<button data-ink="${i+1}" aria-label="${t.colours[i]}" title="${t.colours[i]}" style="--ink:${c}">${icon('check')}</button>`).join('')}</div>
         </section>
-        <button id="share" class="primary">${icon('qr')}${t.share}</button>
+        <div><p id="shareError" role="alert" tabindex="-1" hidden></p>
+        <button id="share" class="primary">${icon('qr')}${t.share}</button></div>
       </div>
       <div id="guest" hidden>
         <section>
@@ -69,6 +74,9 @@ export function layout() {
         <p id="warning" role="status" hidden></p>
         <button class="primary" id="start">${icon('play')}<span>${t.start}</span></button>
       </div>
+      <div class="line files"><button id="save">${t.download}</button><button id="openFile">${t.file}</button>
+        <input id="file" type="file" accept=".blockglow,.json" hidden></div>
+      <p id="fileError" tabindex="-1" role="alert" hidden></p>
     </div>
   </main>
   <footer>
@@ -81,6 +89,7 @@ export function layout() {
     <p id="copyHint" role="status"></p><p id="local" hidden>${t.local}</p>`)}
   ${dialog('about', t.help, t.instructions.map(([h,p]) => `<h3>${h}</h3><p>${p}</p>`).join('') + `<p>${t.accuracy}</p>`)}
   ${dialog('policy', t.privacy, `<p>${t.privateText}</p>`)}
+  ${dialog('large',t.zoom,`<p id="zoomHint"></p><div id="magnified" dir="ltr"></div>`)}
   ${dialog('confirm', t.resetTitle, `<p>${t.resetNote}</p><div class="two"><button class="exit">${t.cancel}</button><button class="primary" id="replace">${t.reset}</button></div>`)}
   <button id="screen" aria-label="${t.stop}" hidden></button>`;
 }

@@ -11,8 +11,15 @@ export const t = {
   omit: 'Leave windows out', done: 'Done', available: 'Include at least one window.',
   excluded: 'Left out', noJoin: 'This window is left out. Pick another one.',
   pickMode: 'Tap a window to leave it out or bring it back.',
+  largeDraw: 'Tap to draw or erase. Slide to see more windows.',
   drawMode: 'Tap or drag to draw. Tap the same colour to erase.',
-  none: 'Draw on at least one window before sharing.',
+  none: 'No windows light up. Restore a window, draw a light or choose another pattern.',
+  undo: 'Undo', zoom: 'Larger windows', returnDraft: 'Open my draft', makeDraft: 'Use as my draft',
+  isolated: 'This invitation is separate from your draft. Edits stay in this tab.',
+  conflict: 'Your draft changed in another tab. Edits here stay separate until you replace it.',
+  unsaved: 'Storage is unavailable. Save a file before leaving this page.',
+  download: 'Save file', file: 'Open file', badFile: 'Choose a BlockGlow file smaller than 100 KB.',
+  noScript: 'Turn on JavaScript to design or join a show.',
   clear: 'Clear drawing', small: 'Countdown needs at least 5 floors and 5 windows per floor.',
   countdown: 'Counts down from 10 every 15 seconds.', number: 'Enter a whole number from 1 to 24.',
   modes: { heart: 'Heart', snow: 'Snow', count: 'Countdown', draw: 'Draw' },
@@ -41,4 +48,3 @@ export const t = {
   accuracy: 'Clock checks use the time on this site. If the check fails or you go offline, you can still play using the device clock.',
   source: 'GitHub', loadout: 'More free apps', missing: '404 · No window here', back: 'Open BlockGlow',
 };
-
