@@ -21,8 +21,10 @@ function page(file,content) {
   } else writeFileSync(path,content);
 }
 
-const shell = layout()
-  .replace('<canvas aria-hidden="true"></canvas>', '<img class="still" src="/still.webp" alt="">')
+function shell(modern) {
+  return layout(modern)
+  .replace(/[ \t]+$/gm,'')
+  .replace('<canvas aria-hidden="true"></canvas>', `<img class="still" src="/${modern?'model':'still'}.webp" alt="">`)
   .replace('<main>', '<noscript><p>'+t.noScript+'</p></noscript><main inert>')
   .replace(/<button id="skip">.*?<\/button>/,'')
   .replace('<header>','<header inert>')
@@ -32,13 +34,24 @@ const shell = layout()
   .replace('id="rows"','id="rows" value="9"').replace('id="cols"','id="cols" value="9"')
   .replace(/id="(restore|clear)"/g,'id="$1" hidden')
   .replace(/<div class="view-head">[\s\S]*?<div id="notice"/,'<div id="notice"');
+}
+function top(modern,title) {
+  if (!modern) return head(title);
+  return head(title).replace('<html lang="en">','<html lang="en" data-look="new">')
+    .replace('content="#fff9ed"','content="#ffffff"').replace('href="/icon.svg"','href="/tower.svg"')+`
+  <link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/new.css">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("loadout.theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}catch{}</script>`;
+}
 const canonical='https://blockglow.deadlymind.com/';
 page('app.webmanifest',JSON.stringify({
   name:t.brand,short_name:t.brand,description:t.social,start_url:'/',display:'standalone',
   background_color:'#fff9ed',theme_color:'#fff9ed',
   icons:[192,512].map(size=>({src:'/icon-'+size+'.png',sizes:size+'x'+size,type:'image/png'}))
 },null,2)+'\n');
-page('index.html',`${head(t.brand)}
+for (const modern of [false,true]) {
+const base=modern?'_new/':'';
+page(base+'index.html',`${top(modern,t.brand)}
   <meta name="description" content="${t.social}">
   <link rel="canonical" href="${canonical}">
   <link rel="manifest" href="/app.webmanifest">
@@ -58,16 +71,17 @@ page('index.html',`${head(t.brand)}
   <meta name="twitter:image:alt" content="${t.social}">
 </head>
 <body>
-  ${shell.trim()}
+  ${shell(modern).trim()}
   <script type="module" src="src/app.js"></script>
 </body>
 </html>
 `);
-page('404.html',`${head(t.missing)}
+page(base+'404.html',`${top(modern,t.missing)}
 </head>
 <body class="missing">
-  <main><img src="/icon.svg" alt="" width="68"><h1>${t.missing}</h1><a href="/">${t.back}</a></main>
+  <main><img src="/${modern?'tower':'icon'}.svg" alt="" width="68"><h1>${t.missing}</h1><a href="/${modern?'?look=new':''}">${t.back}</a></main>
   <script type="module" src="/src/missing.js"></script>
 </body>
 </html>
 `);
+}

@@ -1,4 +1,10 @@
 export const english = {
+  newDesign:'New design', classicDesign:'Classic design', language:'Language', englishName:'English',
+  dayMode:'Light mode', nightMode:'Dark mode',
+  designNote:'If you change the design with the button at the top, a cookie remembers your choice for a year, in all Loadout apps. It holds nothing else, and changing back deletes it.',
+  headline:'Light up your block', intro:'Choose a pattern and invite your neighbours. Each phone lights one window.',
+  guestTitle:'Join the show', guestIntro:'Find your window from the street and face your phone outwards.',
+  beforeStart:'Before you start',
   brand: 'BlockGlow', tagline: 'One phone in each window.',
   help: 'How it works', close: 'Close', reset: 'Reset', resetTitle: 'Reset your show?',
   resetNote: 'This replaces your design and window choices with the example.',

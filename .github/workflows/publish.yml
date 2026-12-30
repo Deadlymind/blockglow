@@ -16,6 +16,9 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26.15.1
@@ -32,11 +35,24 @@ jobs:
           npx playwright install --with-deps chromium firefox webkit
           node tools/pages.mjs --check
           node test/browsers.mjs
-
-      - name: Pack the site
+          node test/upgrade.mjs
+      - name: Prepare static files for both designs
         run: |
           mkdir site
-          cp -r index.html 404.html style.css icon.svg still.webp app.webmanifest icon-*.png social.png sw.js fonts vendor src site
+          cp -r index.html 404.html _new style.css new.css icon.svg tower.svg still.webp model.webp app.webmanifest icon-*.png social.png sw.js fonts vendor src site/
+      - name: Exercise both designs with Caddy
+        run: |
+          echo "127.0.0.1 blockglow.deadlymind.com another-app.deadlymind.com" | sudo tee -a /etc/hosts
+          docker run -d --name web -p 127.0.0.1:443:8443 -e HOST=blockglow.deadlymind.com -e OTHER=another-app.deadlymind.com \
+            -v "$PWD/site:/srv/sites/app/current:ro" -v "$PWD/test/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.9-alpine
+          for attempt in {1..30}; do
+            if curl --noproxy '*' -ksf --max-time 3 https://blockglow.deadlymind.com/ >/dev/null; then break; fi
+            if [ "$attempt" -eq 30 ]; then docker logs web; exit 1; fi
+            sleep 1
+          done
+          node test/design.mjs
+      - name: Pack the site
+        run: |
           tar -czf site.tar.gz -C site $(ls site)
           sha256sum site.tar.gz | cut -d' ' -f1 > site.sha256
 

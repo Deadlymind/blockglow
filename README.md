@@ -12,6 +12,8 @@ node tools/serve.mjs
 
 Open [BlockGlow on this device](http://127.0.0.1:4402/). No install or build.
 
+The header switches between the [classic street](http://127.0.0.1:4402/?look=classic) and the [new building model](http://127.0.0.1:4402/?look=new). Both use the same draft, undo history and selected window. A link or QR code from the model includes `?look=new` so neighbours see that design too.
+
 1. Set 1 to 24 floors and windows per floor. Floor 1 is at the bottom. Windows run left to right **as seen from the street**. Leave windows out where nobody is home.
 2. Choose a pattern or draw in seven colours. Tap again with the same colour to erase. On tiny grids the heart is simplified. **Larger windows** opens a numbered grid for precise taps. In Film, draw a frame, add a copy and change it. Up to five frames loop at two frames per second.
 3. Share the link or QR code. The local preview address works only on the device running the server. To use several phones they all need the same HTTPS site.
@@ -48,4 +50,6 @@ The local regression run used four browser contexts from −300 to +300 seconds 
 
 This site receives static file requests and clock checks. The show travels after the # in the link. Anyone with that link can read it. The browser keeps a local draft with undo history, remembers separate edits and the selected window in the tab and caches the app for offline use. Files are read locally. No account, third-party requests, analytics or uploads. Opening a footer link visits the named site.
 
-The street is drawn with Canvas and CSS. [Atkinson Hyperlegible Next](fonts/LICENSE.txt) is bundled under the SIL Open Font License. The QR encoder is [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, [MIT](vendor/LICENSE.txt).
+Switching to the new design sets a one-year cookie shared across Loadout apps. It stores only the design choice. Switching back to classic deletes it. Opening a shared `?look=new` link sets a temporary cookie for this site and leaves the year-long preference alone. The new design stores its light or dark setting in this browser.
+
+Both scenes are drawn with Canvas and CSS. [Atkinson Hyperlegible Next](fonts/LICENSE.txt) and [Outfit](fonts/outfit.OFL.txt) are bundled under the SIL Open Font License. The QR encoder is [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, [MIT](vendor/LICENSE.txt).

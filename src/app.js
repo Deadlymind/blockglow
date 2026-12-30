@@ -6,12 +6,16 @@ import { lettering } from './letters.js';
 import { t,format,number,time,date,plural } from './en.js';
 import { layout } from './layout.js';
 import { icon } from './icons.js';
-import { street } from './street.js';
+import { street as classicStreet } from './street.js';
+import { block } from './new/block.js';
+import { modern,mountFrame,shareURL } from './frame.mjs';
+
+const street = modern ? block : classicStreet;
 
 document.title=t.brand;
 for (const node of document.querySelectorAll('meta[property="og:title"],meta[name="twitter:title"]')) node.content=t.brand;
 for (const node of document.querySelectorAll('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"],meta[property="og:image:alt"],meta[name="twitter:image:alt"]')) node.content=t.social;
-document.body.innerHTML = layout();
+document.body.innerHTML = layout(modern);
 const $ = q => document.querySelector(q);
 const all = q => [...document.querySelectorAll(q)];
 $('#skip').onclick=()=>$('#panel').focus();
@@ -112,8 +116,12 @@ const captions = new ResizeObserver(() => {
     view.style.setProperty('--'+edge,extra ? line.offsetHeight+'px' : '0px');
   }
 });
-captions.observe($('.view-foot'));
-captions.observe($('.view-head'));
+if (!modern) {
+  captions.observe($('.view-foot'));
+  captions.observe($('.view-head'));
+} else {
+  window.addEventListener('loadout-theme',()=>street(view,plan));
+}
 
 function draw(tick) {
   lastTick = tick;
@@ -195,6 +203,11 @@ function refresh() {
   press($('#join'),guest);
   $('#sample').hidden = !sample;
   $('#editor').hidden = guest;
+  if (modern) {
+    $('#headline').textContent = guest ? t.guestTitle : t.headline;
+    $('#intro').textContent = guest ? t.guestIntro : t.intro;
+    $('#inviteTools').hidden = guest;
+  }
   $('#guest').hidden = !guest;
   $('#play').innerHTML = icon(hold||editingFilm() ? 'play':'pause');
   $('#play').setAttribute('aria-label',hold||editingFilm() ? t.play : t.pause);
@@ -548,7 +561,7 @@ function fail(selector,text) {
   $(selector).scrollIntoView({block:'center'});
 }
 function qrCode() {
-  const link = location.origin+location.pathname+'#'+invitation(plan);
+  const link = shareURL(invitation(plan));
   const qr=qrcode(0,'M');
   qr.addData(link);
   qr.make();
@@ -733,4 +746,7 @@ function update() {
 load();
 check();
 setInterval(update,32);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+mountFrame(t,{
+  languages:{en:t.englishName},
+  pending:()=>draft.error || active || !!stroke || !!$('#when').dataset.invalid || !$('#invalidSize').hidden
+});

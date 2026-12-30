@@ -1,32 +1,66 @@
-const cacheName = 'blockglow-v4';
-const files = [
-  './','./index.html','./404.html','./icon.svg','./app.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./still.webp','./style.css','./fonts/atkinson-next-latin.woff2',
-  './src/app.js','./src/clock.js','./src/model.js','./src/en.js','./src/missing.js','./src/layout.js','./src/icons.js',
-  './src/street.js','./src/draft.js','./src/letters.js','./vendor/qrcode.mjs'
+const prefix='blockglow-';
+const cacheName=prefix+'v5';
+const files=[
+  '/icon.svg','/app.webmanifest','/icon-180.png','/icon-192.png','/icon-512.png',
+  '/still.webp','/model.webp','/tower.svg','/style.css','/new.css',
+  '/fonts/atkinson-next-latin.woff2','/fonts/outfit.woff2','/vendor/qrcode.mjs',
+  '/src/app.js','/src/clock.js','/src/model.js','/src/en.js','/src/missing.js',
+  '/src/layout.js','/src/icons.js','/src/street.js','/src/draft.js','/src/letters.js',
+  '/src/frame.mjs','/src/new/layout.js','/src/new/block.js'
 ];
-self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files.map(url => new Request(url,{credentials:'omit',cache:'reload'})))).then(() => self.skipWaiting()));
+// 'cacheName', 'prefix' and 'files' are defined in sw.js. Cache one
+// complete shell before activation, never use cookies to populate it.
+const preference='/__last-view';
+const paths=['/','/?look=new','/404.html','/404.html?look=new'];
+const own=path=>new URL(path,self.location.origin).href;
+const plain=request=>new Request(own(request),{credentials:'omit',cache:'reload'});
+self.addEventListener('install',event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(cacheName);
+    await cache.addAll([...new Set([...paths,...files])].map(plain));
+    await self.skipWaiting();
+  })());
 });
-self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key.startsWith('blockglow-') && key !== cacheName) await caches.delete(key);
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(cacheName);
+    const previous=(await caches.keys()).filter(k=>k.startsWith(prefix)&&k!==cacheName);
+    for(const key of previous){
+      const last=await (await caches.open(key)).match(preference);
+      if(last&&!await cache.match(preference))await cache.put(preference,last);
+      await caches.delete(key);
+    }
     await self.clients.claim();
   })());
 });
-self.addEventListener('fetch', event => {
-  const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  event.respondWith((async () => {
-    const cache = await caches.open(cacheName);
-    if (req.mode === 'navigate') {
-      const path = new URL(req.url).pathname;
-      if (path === '/' || path === '/index.html') return await cache.match('./') || fetch(req);
-      try { return await fetch(req); }
-      catch {
-        const missing = await cache.match('./404.html');
-        return new Response(missing.body,{status:404,headers:missing.headers});
-      }
-    }
-    return await cache.match(req) || fetch(req);
+self.addEventListener('message',event=>{
+  const data=event.data;
+  if(data?.type!=='page'||!['classic','new'].includes(data.look))return;
+  event.waitUntil(caches.open(cacheName).then(cache=>cache.put(preference,new Response(data.look))));
+});
+
+async function navigate(request,url,cache) {
+  try {
+    // The network applies the shared preference and any explicit choice.
+    return await fetch(request);
+  } catch {
+    const requested=url.searchParams.get('look');
+    const last=await cache.match(preference);
+    const modern=requested?requested.startsWith('new'):last&&await last.text()==='new';
+    const found=['/','/index.html'].includes(url.pathname);
+    const key=(found?'/':'/404.html')+(modern?'?look=new':'');
+    const response=await cache.match(key,{ignoreVary:true});
+    return found?response:new Response(response.body,{status:404,headers:response.headers});
+  }
+}
+self.addEventListener('fetch',event=>{
+  const request=event.request;
+  const url=new URL(request.url);
+  if(url.origin!==self.location.origin || request.method!=='GET')return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(cacheName);
+    if(request.mode==='navigate')return navigate(request,url,cache);
+    const hit=await cache.match(url.pathname,{ignoreVary:true});
+    return hit||fetch(request);
   })());
 });
