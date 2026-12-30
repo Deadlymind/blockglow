@@ -1,5 +1,5 @@
 const prefix='blockglow-';
-const cacheName=prefix+'v5';
+const cacheName=prefix+'v6';
 const files=[
   '/icon.svg','/app.webmanifest','/icon-180.png','/icon-192.png','/icon-512.png',
   '/still.webp','/model.webp','/tower.svg','/style.css','/new.css',
@@ -42,16 +42,23 @@ self.addEventListener('message',event=>{
 async function navigate(request,url,cache) {
   try {
     // The network applies the shared preference and any explicit choice.
-    return await fetch(request);
-  } catch {
-    const requested=url.searchParams.get('look');
-    const last=await cache.match(preference);
-    const modern=requested?requested.startsWith('new'):last&&await last.text()==='new';
-    const found=['/','/index.html'].includes(url.pathname);
-    const key=(found?'/':'/404.html')+(modern?'?look=new':'');
-    const response=await cache.match(key,{ignoreVary:true});
-    return found?response:new Response(response.body,{status:404,headers:response.headers});
-  }
+    const online=await fetch(request);
+    if(online.type!=='error')return online;
+  } catch { /* The origin may be unreachable even with navigator.onLine. */ }
+  const requested=url.searchParams.get('look');
+  const last=requested?null:await cache.match(preference);
+  const modern=requested?requested.startsWith('new'):last&&await last.text()==='new';
+  const found=['/','/index.html'].includes(url.pathname);
+  const key=(found?'/':'/404.html')+(modern?'?look=new':'');
+  const page=await cache.match(key,{ignoreVary:true});
+  if(!page?.ok)throw Error('Missing offline page '+key+' in '+cacheName);
+  // Give the navigation its own response. The cached URL can be different
+  // (for example /?look=new for a return to /?from=card). Cache Storage
+  // provides decoded bytes, not the original compressed wire representation.
+  const headers=new Headers(page.headers);
+  headers.delete('Content-Encoding');
+  headers.delete('Content-Length');
+  return new Response(await page.arrayBuffer(),{status:found?200:404,headers});
 }
 self.addEventListener('fetch',event=>{
   const request=event.request;
